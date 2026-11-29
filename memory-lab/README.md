@@ -28,14 +28,14 @@ Le verifiche interrotte si possono riprendere tornando nella postazione e scegli
 
 | Postazione | Esperimento | Obiettivi |
 | --- | --- | --- |
-| RAM | Osserva RAM e disco | Aprire il browser, salvare un documento e spegnere: la RAM si svuota, il file resta |
+| RAM | Dieci programmi, due sfide | Superare 8 GB e osservare il blocco; chiudere programmi per ripartire; tenere aperti 8 programmi sotto gli 8 GB |
 | ROM | Segui l'avvio | Quattro pulsanti guidati, un passaggio alla volta, senza ordinare tessere |
 | Cache | Chiedi due volte A | La prima volta il dato arriva dalla RAM; la seconda è già in cache |
 | HDD | Conserva una fotografia | Salvare, aprire, spegnere e riaccendere il disco: il file resta |
 | SSD | Guarda due caricamenti | Avviare il confronto e indicare quale finisce prima |
 | Unità | Che cosa entra in 8 GB? | Copiare un gioco da 6 GB, un video da 1,5 GB e provare un altro video |
 
-Le prove sono guidate e non richiedono conversioni, avvii falliti, eliminazioni o sostituzioni nella cache. La domanda MB/TB è facoltativa. Teoria, verifiche, punteggi e missione finale restano invariati. I salvataggi precedenti sono compatibili.
+La RAM propone due sfide con dieci programmi da aprire e chiudere. Gli altri esperimenti rimangono guidati e non richiedono conversioni, avvii falliti, eliminazioni o sostituzioni nella cache. La domanda MB/TB è facoltativa. Teoria, verifiche, punteggi e missione finale restano invariati. I salvataggi precedenti sono compatibili.
 
 Il modello RAM non riserva spazio al sistema operativo, per concentrare l'attenzione sul consumo delle applicazioni. Il caricamento HDD/SSD usa **6 e 2 secondi illustrativi**, non misure effettuate su computer reali. Dimensioni dei file, capacità degli archivi ed esempi sono didattici. La cache usa tre posti: la prova di base richiede soltanto due richieste dello stesso dato, senza simulare tutta la complessità di una CPU reale.
 

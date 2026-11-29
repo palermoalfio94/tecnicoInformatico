@@ -21,6 +21,21 @@ const shuffle = (a) => {
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+// Consumi didattici in GB: ogni pulsante rappresenta un programma diverso.
+const RAM_APPS = [
+  ["Browser", 1.5, "🌐"],
+  ["Scrittura testi", 1, "📝"],
+  ["Musica", 0.5, "♫"],
+  ["Posta elettronica", 0.5, "✉"],
+  ["Chat", 0.5, "💬"],
+  ["Lettore PDF", 0.5, "▤"],
+  ["Calcolatrice", 0.25, "＋"],
+  ["Blocco note", 0.25, "▥"],
+  ["Videogioco", 4, "🎮"],
+  ["Montaggio video", 3, "🎬"],
+];
+const ramUsage = (ram) => ram.open.reduce((total, i) => total + RAM_APPS[i][1], 0);
+const ramAmount = (gb) => gb.toLocaleString("it-IT", { maximumFractionDigits: 2 });
 const defaults = () => ({
   version: 1,
   name: "",
@@ -37,6 +52,8 @@ const defaults = () => ({
   quiz: [null, null, null, null, null, null],
   sims: {
     ram: {
+      labVersion: 2,
+      recovered: false,
       open: [],
       power: true,
       saved: false,
@@ -116,23 +133,20 @@ function loadState() {
       );
     // Ogni simulazione è validata separatamente: dati danneggiati non impediscono l'accesso.
     const s = data.sims || {};
-    if (
-      s.ram &&
-      Array.isArray(s.ram.open) &&
-      s.ram.open.every((n) => Number.isInteger(n) && n >= 0 && n < 4) &&
-      new Set(s.ram.open).size === s.ram.open.length &&
-      s.ram.open.reduce((t, n) => t + [2, 4, 3, 1][n], 0) <= 8
-    ) {
-      fresh.sims.ram = {
-        ...fresh.sims.ram,
-        ...s.ram,
-        open: s.ram.open,
-        opened: Array.isArray(s.ram.opened)
-          ? s.ram.opened.filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
-          : [],
-      };
-      for (const k of ["power", "saved", "overflow", "shutdown"])
-        fresh.sims.ram[k] = Boolean(fresh.sims.ram[k]);
+    if (s.ram && Array.isArray(s.ram.open)) {
+      // Le vecchie quattro applicazioni mantengono il loro significato.
+      const current = s.ram.labVersion === 2;
+      const mapOld = [0, 8, 9, 2];
+      const valid = (n) => Number.isInteger(n) && n >= 0 && n < (current ? RAM_APPS.length : 4);
+      const restore = (ids) => [...new Set(ids.filter(valid).map(n => current ? n : mapOld[n]))];
+      const ram = fresh.sims.ram;
+      ram.open = restore(s.ram.open);
+      ram.opened = Array.isArray(s.ram.opened) ? restore(s.ram.opened) : [];
+      for (const key of ["saved", "shutdown"]) ram[key] = s.ram[key] === true;
+      // La nuova sfida va provata: un vecchio tentativo di apertura non era un blocco.
+      ram.overflow = current && s.ram.overflow === true;
+      ram.recovered = ram.overflow && current && s.ram.recovered === true;
+      if (ramUsage(ram) > 8) ram.overflow = true;
     }
     if (
       s.rom &&
@@ -590,7 +604,7 @@ function goals(items) {
   return `<ol class="goals simple-steps">${items.map(([label, done]) => `<li class="${done ? "done" : ""}">${done ? "✓" : "○"} ${label}</li>`).join("")}</ol>`;
 }
 const SIMPLE_HELP = [
-  "Apri il browser, salva il documento e spegni il PC. Guarda cosa succede alla RAM e al file salvato.",
+  "A destra trovi dieci programmi: aprili e chiudili per vedere quanta RAM occupano. Prima prova a superare 8 GB e a far ripartire il PC; poi tieni aperti 8 programmi restando sotto gli 8 GB.",
   "Premi il pulsante evidenziato per seguire l’avvio. Un passaggio alla volta, senza indovinare l’ordine.",
   "Chiedi due volte il dato A. La prima volta arriva dalla RAM; la seconda è già nella cache.",
   "Salva una fotografia, aprila, poi spegni e riaccendi il disco. La fotografia rimane salvata.",
@@ -600,6 +614,7 @@ const SIMPLE_HELP = [
 function experiment() {
   const id = CONTENT[station].id;
   if (!message) say(SIMPLE_HELP[station]);
+  $("#stationBody").classList.toggle("ram-station", id === "ram");
   $("#stationBody").innerHTML = `<div class="exp-instructions"><b>Prova guidata</b><p>${SIMPLE_HELP[station]}</p></div><div id="experimentFeedback">${feedbackHTML()}</div><div id="simContent"></div><div class="actions"><button id="completeExperiment" class="${experimentReady() ? "primary" : ""}">${state.experiments[station] ? "Aggiorna la scheda del quaderno" : "Ho finito: salva la scheda"}</button><button id="toQuiz">Passa alla verifica</button></div>`;
   ({ram:renderRAM, rom:renderROM, cache:renderCache, hdd:renderHDD, ssd:renderSSD, units:renderUnits})[id]();
   $("#completeExperiment").onclick = completeExperiment;
@@ -609,7 +624,7 @@ function rerenderExperiment() { save(); experiment(); }
 function experimentReady(i = station) {
   const s = state.sims;
   return [
-    () => s.ram.opened.length >= 1 && s.ram.saved && s.ram.shutdown,
+    () => s.ram.overflow && s.ram.recovered && s.ram.open.length >= 8 && ramUsage(s.ram) < 8,
     () => s.rom.booted,
     () => s.cache.requests >= 2 && s.cache.hits >= 1,
     () => s.hdd.savedKinds.length >= 1 && s.hdd.reads >= 1 && s.hdd.cycled && s.hdd.power,
@@ -619,7 +634,7 @@ function experimentReady(i = station) {
 }
 function observation(i) {
   return [
-    "Ho aperto un programma, salvato un documento e spento il PC. La RAM si è svuotata, mentre il documento salvato sul disco è rimasto.",
+    "Ho superato gli 8 GB e bloccato il PC del modello. Chiudendo programmi ho liberato RAM e fatto ripartire il PC. Poi ho tenuto aperti otto programmi sotto gli 8 GB: conta quanto spazio occupano, non soltanto quanti sono.",
     "Ho seguito l’avvio in quattro passaggi. Il firmware contiene le istruzioni iniziali: prepara il computer prima che parta il sistema operativo.",
     "Ho chiesto un dato e poi un dato già presente nella cache. La cache conserva una copia dei dati, così la CPU può ritrovarli più rapidamente.",
     "Ho salvato e aperto un file sul disco. Dopo aver spento e riacceso l’unità, il file era ancora presente: l’HDD conserva i dati senza corrente.",
@@ -653,18 +668,72 @@ function completeExperiment() {
 
 function renderRAM() {
   const s = state.sims.ram;
-  // Vecchie partite possono avere altri programmi aperti: il valore reale resta visibile.
-  const sizes = [2,4,3,1], total = s.open.reduce((n,i) => n + sizes[i], 0);
-  $("#simContent").innerHTML = `<div class="experiment"><section class="sim-scene"><h3>RAM: il tavolo di lavoro</h3><div class="computer ${s.power ? "booted" : "off"}">${s.power ? `${s.open.length} programmi aperti<br><b>${total} GB nella RAM</b>` : "PC spento<br><b>RAM vuota: 0 GB</b>"}</div><div class="meter"><span style="width:${total / 8 * 100}%"></span></div><div class="actions"><button data-ram-app="0" class="${!s.opened.length ? "primary" : ""}" ${!s.power ? "disabled" : ""}>${s.open.includes(0) ? "Chiudi" : "Apri"} il browser · 2 GB</button><button id="ramSave" class="${s.opened.length && !s.saved ? "primary" : ""}" ${!s.power ? "disabled" : ""}>Salva il documento sul disco</button><button id="ramPower" class="${s.saved && !s.shutdown ? "primary" : ""}">${s.power ? "Spegni il PC" : "Accendi il PC"}</button></div><p>Consumi di esempio, su una RAM da 8 GB.</p></section><section class="panel"><h3>Disco: il posto dei file salvati</h3><div class="archive-files">${s.saved ? "<span>▤ Documento salvato: è ancora qui!</span>" : "Il documento non è ancora salvato."}</div>${goals([["Apri il browser",s.opened.length>=1],["Salva il documento sul disco",s.saved],["Spegni e osserva: RAM vuota, file conservato",s.shutdown]])}<p><b>Da ricordare:</b> la RAM si svuota quando spegni. I file salvati sul disco restano.</p></section></div>`;
-  $("[data-ram-app]").onclick = () => {
-    if (!s.power) return;
-    if (s.open.includes(0)) s.open = s.open.filter(i=>i!==0);
-    else if (total + 2 <= 8) { s.open.push(0); if (!s.opened.includes(0)) s.opened.push(0); }
-    else { feedback("La RAM è piena nella partita precedente. Spegni e riaccendi il PC per liberarla.","bad"); rerenderExperiment(); return; }
-    feedback(s.open.includes(0) ? "Il browser è aperto: usa 2 GB di RAM. Ora salva il documento sul disco." : "Browser chiuso: il suo spazio nella RAM è libero.","good"); rerenderExperiment();
-  };
-  $("#ramSave").onclick = () => { if (!s.power) return; s.saved=true; feedback("Documento salvato sul disco. Ora spegni il PC e confronta RAM e disco.","good"); rerenderExperiment(); };
-  $("#ramPower").onclick = () => { s.power=!s.power; if (!s.power) { s.open=[]; if(s.saved && s.opened.length) s.shutdown=true; } feedback(s.power ? "PC acceso. Il documento salvato è ancora sul disco." : "PC spento: RAM vuota. Il documento salvato sul disco rimane.","good"); rerenderExperiment(); };
+  const used = ramUsage(s), frozen = used > 8;
+  const success = experimentReady(0);
+  const task = !s.overflow
+    ? "Sfida 1 · Prova a superare gli 8 GB"
+    : frozen
+      ? "PC bloccato! Chiudi qualche programma per liberare RAM"
+      : "Sfida 2 · Tieni aperti 8 programmi con meno di 8 GB";
+  const explanation = !s.overflow
+    ? "A destra trovi i programmi che puoi aprire sul PC. Ognuno occupa una parte della RAM. Aprine diversi e osserva la barra: che cosa succede se chiedono più di 8 GB?"
+    : frozen
+      ? "I programmi richiedono più memoria di quella disponibile. Puoi ancora usare i pulsanti Chiudi a destra: togli programmi finché rientri negli 8 GB."
+      : "Ora scegli con attenzione: tieni aperti almeno 8 programmi contemporaneamente, restando sempre sotto gli 8 GB. Puoi aprirli e chiuderli quante volte vuoi.";
+  $("#simContent").innerHTML = `
+    <div class="ram-task ${success ? "ram-success" : ""}" role="status">
+      <h3>${success ? "✓ Sfide riuscite: 8 programmi aperti senza bloccare il PC!" : task}</h3>
+      <p>${success ? "Hai scelto programmi che insieme richiedono meno di 8 GB. Ora puoi salvare la scheda del quaderno." : explanation}</p>
+    </div>
+    <div class="experiment ram-experiment">
+      <section class="sim-scene ram-workspace">
+        <h3>Il tuo computer · 8 GB di RAM</h3>
+        <div class="computer ram-monitor ${frozen ? "ram-frozen" : "booted"}">
+          ${frozen ? `<div><b>PC BLOCCATO!</b><p>Richiesti ${ramAmount(used)} GB<br>Disponibili soltanto 8 GB</p><span>Chiudi programmi per farlo ripartire ↓</span></div>` : `<div><b>${s.open.length ? "PC in funzione" : "Il PC è pronto"}</b><p>${s.open.length} programmi aperti</p><div class="ram-desktop">${s.open.map(i => `<span title="${RAM_APPS[i][0]}">${RAM_APPS[i][2]}</span>`).join("") || "Apri un programma dal pannello a destra →"}</div></div>`}
+        </div>
+        <label for="ramMeter">${frozen ? "RAM richiesta" : "RAM occupata"}: <b>${ramAmount(used)} / 8 GB</b></label>
+        <div id="ramMeter" class="meter ${frozen ? "ram-meter-full" : ""}" role="meter" aria-label="RAM occupata" aria-valuemin="0" aria-valuemax="8" aria-valuenow="${Math.min(used,8)}" aria-valuetext="${ramAmount(used)} GB richiesti su 8 disponibili${frozen ? ", PC bloccato" : ""}"><span style="width:${Math.min(used / 8 * 100, 100)}%"></span></div>
+        <div class="meter-caption"><span>${frozen ? "Capacità superata" : ramAmount(8-used) + " GB liberi"}</span><span><b>${s.open.length} / 8 programmi</b></span></div>
+        ${used === 8 ? '<p class="ram-warning">Sei esattamente a 8 GB: il PC funziona, ma per la seconda sfida devi restare <b>sotto</b> gli 8 GB.</p>' : ""}
+        <p class="ram-local-feedback ${frozen ? "ram-warning" : ""}" role="status">${esc(message || "Aprendo un programma la barra sale. Chiudendolo, lo spazio torna libero.")}</p>
+        <p class="muted ram-model-note">Consumi scelti per il gioco. In questo modello, superare 8 GB blocca il PC; su un computer reale può anche causare rallentamenti.</p>
+      </section>
+      <section class="panel ram-programs">
+        <h3>I programmi che puoi aprire</h3>
+        <p>Ogni programma occupa la RAM indicata. <b>Chiudi</b> quelli aperti per liberare spazio.</p>
+        <div class="ram-program-grid">${RAM_APPS.map(([name,gb,icon],i) => {
+          const opened = s.open.includes(i);
+          return `<button data-ram-app="${i}" aria-pressed="${opened}" class="ram-program ${opened ? "opened" : ""}" ${frozen && !opened ? "disabled" : ""} aria-label="${opened ? "Chiudi" : "Apri"} ${name}, ${ramAmount(gb)} GB"><span class="ram-program-icon" aria-hidden="true">${icon}</span><span><b>${name}</b><small>${ramAmount(gb)} GB di RAM</small></span><span class="ram-program-action">${opened ? "Chiudi" : "Apri"}</span></button>`;
+        }).join("")}</div>
+      </section>
+    </div>
+    <div class="ram-challenge-goals">${goals([
+          ["Supera gli 8 GB e osserva il blocco", s.overflow],
+          ["Chiudi programmi e fai ripartire il PC", s.recovered],
+          ["Tieni aperti 8 programmi con meno di 8 GB", success],
+        ])}</div>`;
+  root.querySelectorAll("[data-ram-app]").forEach(button => {
+    button.onclick = () => {
+      const i = Number(button.dataset.ramApp), wasOpen = s.open.includes(i);
+      if (frozen && !wasOpen) return;
+      if (wasOpen) s.open = s.open.filter(n => n !== i);
+      else {
+        s.open.push(i);
+        if (!s.opened.includes(i)) s.opened.push(i);
+      }
+      const now = ramUsage(s);
+      if (now > 8) {
+        s.overflow = true;
+        feedback(`PC bloccato! I programmi richiedono ${ramAmount(now)} GB: hai superato gli 8 GB. Chiudi qualche programma per liberare RAM.`, "bad");
+      } else if (frozen) {
+        s.recovered = true;
+        feedback(`Il PC è ripartito! Chiudendo ${RAM_APPS[i][0]} hai liberato ${ramAmount(RAM_APPS[i][1])} GB. Ora prova a tenere aperti 8 programmi sotto gli 8 GB.`, "good");
+      } else {
+        feedback(`${RAM_APPS[i][0]} ${wasOpen ? "chiuso" : "aperto"}: ${ramAmount(now)} GB occupati, ${ramAmount(8-now)} GB liberi.`, "good");
+      }
+      rerenderExperiment();
+    };
+  });
 }
 const BOOT = ["Il PC si accende", "Legge le istruzioni iniziali (firmware)", "Controlla i componenti", "Carica il sistema operativo"];
 function renderROM() {

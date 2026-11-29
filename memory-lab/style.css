@@ -1977,3 +1977,48 @@ select {
 
 /* Esperimenti guidati: consegne brevi e passaggi sempre visibili. */
 .exp-instructions p{margin:.5rem 0 0}.simple-steps{padding-left:0;list-style:none}.simple-steps li{font-size:1rem;line-height:1.55}.optional-practice{margin-top:1.5rem;padding:1rem;border:1px solid var(--line);border-radius:12px}.optional-practice summary{cursor:pointer;font-weight:700}.sim-scene>p,.panel>p{line-height:1.6}.exp-instructions+#experimentFeedback:has(.feedback){margin-bottom:1rem}
+
+/* Sfide RAM: computer a sinistra, dieci programmi a destra. */
+.ram-task { padding: 18px 22px; margin-bottom: 20px; border: 1px solid var(--amber); border-radius: 14px; background: #302e27; }
+.ram-task h3 { margin: 0 0 8px; color: var(--amber); }
+.ram-task p { margin: 0; line-height: 1.6; }
+.ram-task.ram-success { border-color: var(--mint); background: #173b36; }
+.ram-task.ram-success h3 { color: var(--mint); }
+.ram-experiment { align-items: start; }
+.ram-program-grid { display: grid; gap: 10px; margin-top: 18px; }
+.ram-program { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px; }
+.ram-program.opened { border-color: var(--mint); background: #20433d; }
+.ram-program-icon { font-size: 23px; width: 30px; flex-shrink: 0; text-align: center; }
+.ram-program small { display: block; color: var(--muted); margin-top: 4px; font-size: 13px; }
+.ram-program-action { margin-left: auto; padding: 5px 8px; border-radius: 6px; background: #11283c; font-weight: 700; font-size: 13px; }
+.ram-monitor { min-height: 230px; height: auto; padding: 20px; margin-bottom: 24px; }
+.ram-monitor p { margin: 12px 0; }
+.ram-monitor.ram-frozen { background: #162c79; color: #fff; border-color: #718aff; }
+.ram-frozen b { font-size: 25px; }
+.ram-frozen span { font-size: 14px; }
+.ram-desktop { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font-size: 25px; }
+.ram-desktop:has(span) { margin-top: 12px; }
+.ram-meter-full span { background: #ff7780; }
+.ram-warning { color: #ffb5b8; }
+.ram-local-feedback { padding: 14px; border: 1px solid var(--line); border-radius: 10px; line-height: 1.6; }
+.ram-model-note { font-size: 13px; }
+@media (max-width: 600px) {
+  .ram-program { padding: 10px; gap: 8px; }
+  .ram-program-icon { width: 24px; font-size: 20px; }
+  .ram-program b { font-size: 14px; }
+  .ram-task { padding: 16px; }
+}
+
+.ram-station > .exp-instructions, .ram-station > #experimentFeedback { display: none; }
+.ram-monitor { width: 100%; max-width: none; min-height: 180px; margin: 14px 0 24px; }
+.ram-monitor.ram-frozen b { font-size: 23px; }
+.ram-program small, .ram-program-action { font-size: 14px; }
+@media (min-width: 901px) {
+  .ram-workspace { position: sticky; top: 92px; }
+  .ram-workspace .goals li { padding: 9px 12px; }
+}
+
+.ram-monitor p { font-size: 16px; line-height: 1.5; }
+.ram-monitor b { font-size: 21px; }
+.ram-desktop { gap: 8px; font-size: 22px; }
+.ram-challenge-goals { margin-top: 18px; }
