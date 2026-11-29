@@ -62,6 +62,13 @@ const defaults = () => ({
       shutdown: false,
     },
     rom: {
+      labVersion: 2,
+      introRead: false,
+      demoSeen: false,
+      locked: 0,
+      powerOff: false,
+      prediction: null,
+      verified: false,
       sequence: [],
       pool: shuffle([0, 1, 2, 3]),
       missing: false,
@@ -155,7 +162,7 @@ function loadState() {
       new Set(s.rom.sequence).size === s.rom.sequence.length
     ) {
       fresh.sims.rom = {
-        sequence: s.rom.sequence,
+        sequence: s.rom.labVersion === 2 ? s.rom.sequence : [],
         pool:
           Array.isArray(s.rom.pool) &&
           s.rom.pool.length === 4 &&
@@ -166,6 +173,14 @@ function loadState() {
         missing: !!s.rom.missing,
         failed: !!s.rom.failed,
         booted: !!s.rom.booted,
+        labVersion: 2,
+        introRead: s.rom.labVersion === 2 && s.rom.introRead === true,
+        demoSeen: s.rom.labVersion === 2 && s.rom.demoSeen === true,
+        locked: s.rom.labVersion === 2 && Number.isInteger(s.rom.locked)
+          ? Math.min(clamp(s.rom.locked, 0, 4), s.rom.sequence.findIndex((n, i) => n !== i) === -1 ? s.rom.sequence.length : s.rom.sequence.findIndex((n, i) => n !== i)) : 0,
+        powerOff: s.rom.labVersion === 2 && s.rom.powerOff === true,
+        prediction: s.rom.labVersion === 2 && ["yes", "no"].includes(s.rom.prediction) ? s.rom.prediction : null,
+        verified: s.rom.labVersion === 2 && s.rom.verified === true,
       };
     }
     if (
@@ -292,7 +307,9 @@ let state = loadState(),
   byteCollapsed = false,
   toastTimer,
   raceTimer = null,
-  flowTimer = null;
+  flowTimer = null,
+  romTimer = null,
+  romPlayback = null;
 function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify(state));
@@ -384,6 +401,7 @@ $("#byteHelp").onclick = () =>
     `<div class="byte-dialog-robot">${robot()}</div><p>${esc(byteText)}</p>`,
   );
 function go(next, idx = station, nextPhase = phase) {
+  stopROMPlayback();
   clearInterval(raceTimer);
   raceTimer = null;
   clearTimeout(flowTimer);
@@ -553,6 +571,7 @@ function stationScreen() {
     (b) =>
       (b.onclick = () => {
         clearInterval(raceTimer);
+        stopROMPlayback();
         phase = b.dataset.phase;
         message = "";
         messageType = "";
@@ -605,7 +624,7 @@ function goals(items) {
 }
 const SIMPLE_HELP = [
   "A destra trovi dieci programmi: aprili e chiudili per vedere quanta RAM occupano. Prima prova a superare 8 GB e a far ripartire il PC; poi tieni aperti 8 programmi restando sotto gli 8 GB.",
-  "Premi il pulsante evidenziato per seguire l’avvio. Un passaggio alla volta, senza indovinare l’ordine.",
+  "Prima scopri a cosa serve il firmware e osserva l’accensione. Poi rimetti in ordine i passaggi e verifica se le istruzioni restano anche senza corrente.",
   "Chiedi due volte il dato A. La prima volta arriva dalla RAM; la seconda è già nella cache.",
   "Salva una fotografia, aprila, poi spegni e riaccendi il disco. La fotografia rimane salvata.",
   "Avvia il confronto e guarda quale barra finisce prima. Poi scegli HDD oppure SSD.",
@@ -615,17 +634,18 @@ function experiment() {
   const id = CONTENT[station].id;
   if (!message) say(SIMPLE_HELP[station]);
   $("#stationBody").classList.toggle("ram-station", id === "ram");
+  $("#stationBody").classList.toggle("rom-station", id === "rom");
   $("#stationBody").innerHTML = `<div class="exp-instructions"><b>Prova guidata</b><p>${SIMPLE_HELP[station]}</p></div><div id="experimentFeedback">${feedbackHTML()}</div><div id="simContent"></div><div class="actions"><button id="completeExperiment" class="${experimentReady() ? "primary" : ""}">${state.experiments[station] ? "Aggiorna la scheda del quaderno" : "Ho finito: salva la scheda"}</button><button id="toQuiz">Passa alla verifica</button></div>`;
   ({ram:renderRAM, rom:renderROM, cache:renderCache, hdd:renderHDD, ssd:renderSSD, units:renderUnits})[id]();
   $("#completeExperiment").onclick = completeExperiment;
-  $("#toQuiz").onclick = () => { phase = "quiz"; message = ""; stationScreen(); };
+  $("#toQuiz").onclick = () => { stopROMPlayback(); phase = "quiz"; message = ""; stationScreen(); };
 }
 function rerenderExperiment() { save(); experiment(); }
 function experimentReady(i = station) {
   const s = state.sims;
   return [
     () => s.ram.overflow && s.ram.recovered && s.ram.open.length >= 8 && ramUsage(s.ram) < 8,
-    () => s.rom.booted,
+    () => s.rom.demoSeen && s.rom.locked === 4 && s.rom.verified,
     () => s.cache.requests >= 2 && s.cache.hits >= 1,
     () => s.hdd.savedKinds.length >= 1 && s.hdd.reads >= 1 && s.hdd.cycled && s.hdd.power,
     () => s.ssd.race && s.ssd.scenarios[0],
@@ -635,7 +655,7 @@ function experimentReady(i = station) {
 function observation(i) {
   return [
     "Ho superato gli 8 GB e bloccato il PC del modello. Chiudendo programmi ho liberato RAM e fatto ripartire il PC. Poi ho tenuto aperti otto programmi sotto gli 8 GB: conta quanto spazio occupano, non soltanto quanti sono.",
-    "Ho seguito l’avvio in quattro passaggi. Il firmware contiene le istruzioni iniziali: prepara il computer prima che parta il sistema operativo.",
+    "Ho osservato l’accensione e ricostruito la sequenza: corrente, firmware, controllo dei componenti e caricamento del sistema operativo. Ho spento e riacceso il PC: le istruzioni del firmware erano ancora presenti. Nei PC moderni sono generalmente conservate in memoria flash non volatile.",
     "Ho chiesto un dato e poi un dato già presente nella cache. La cache conserva una copia dei dati, così la CPU può ritrovarli più rapidamente.",
     "Ho salvato e aperto un file sul disco. Dopo aver spento e riacceso l’unità, il file era ancora presente: l’HDD conserva i dati senza corrente.",
     "Ho osservato due caricamenti: nell’esempio l’SSD ha finito prima dell’HDD. I tempi di 2 e 6 secondi servono a capire il confronto e non sono misure reali.",
@@ -735,15 +755,147 @@ function renderRAM() {
     };
   });
 }
-const BOOT = ["Il PC si accende", "Legge le istruzioni iniziali (firmware)", "Controlla i componenti", "Carica il sistema operativo"];
+const BOOT = ["Accensione", "Lettura del firmware", "Controllo dei componenti", "Caricamento del sistema operativo"];
+const BOOT_SCENES = [
+  { icon: "⏻", part: "ALIMENTAZIONE", text: "Il PC riceve corrente. Ora può iniziare l’avvio." },
+  { icon: "▦", part: "MEMORIA DEL FIRMWARE", text: "Il PC legge le istruzioni iniziali del firmware, conservate anche senza corrente." },
+  { icon: "⚙", part: "COMPONENTI", text: "Il firmware controlla che i componenti essenziali rispondano." },
+  { icon: "▤", part: "DISCO → RAM", text: "Il sistema operativo viene caricato dal disco nella RAM. Il PC è pronto!" },
+];
+function stopROMPlayback() {
+  clearTimeout(romTimer);
+  romTimer = null;
+  romPlayback = null;
+}
+function playROM(mode) {
+  stopROMPlayback();
+  const s = state.sims.rom;
+  romPlayback = { mode, step: -1, paused: false, next: tick };
+  function tick() {
+    if (view !== "station" || station !== 1 || phase !== "experiment") {
+      stopROMPlayback();
+      return;
+    }
+    const play = romPlayback;
+    if (!play) return;
+    play.step++;
+    if (play.step === 4) {
+      stopROMPlayback();
+      if (mode === "demo") {
+        s.demoSeen = true;
+        feedback("Hai visto l’avvio! Ora le tessere sono mescolate: ricostruisci tu la sequenza.", "good");
+      } else if (mode === "test") {
+        s.booted = true;
+        s.locked = 4;
+        feedback("✓ Il computer è partito! Ora spegnilo e scopri se le istruzioni iniziali restano memorizzate.", "good");
+      } else {
+        s.powerOff = false;
+        s.verified = true;
+        feedback((s.prediction === "yes" ? "✓ La tua previsione era giusta! " : "La prova ti ha fatto scoprire qualcosa: ") + "il firmware è ancora presente dopo lo spegnimento. Le sue istruzioni non hanno bisogno della corrente per restare memorizzate.", "good");
+      }
+      rerenderExperiment();
+      return;
+    }
+    if (mode === "test" && s.sequence[play.step] !== play.step) {
+      const position = play.step;
+      const chosen = BOOT[s.sequence[position]];
+      const hints = [
+        "Il PC è ancora spento: prima deve ricevere corrente. Quale tessera lo accende?",
+        "Il PC è acceso, ma deve prima leggere le istruzioni iniziali. Cerca la tessera del firmware.",
+        "Le istruzioni sono state lette. Prima di caricare il sistema operativo, bisogna controllare i componenti.",
+        "I componenti sono stati controllati. Ora può essere caricato il sistema operativo.",
+      ];
+      s.sequence = s.sequence.slice(0, position);
+      s.failed = true;
+      stopROMPlayback();
+      feedback(`Avvio fermo al passaggio ${position + 1}: hai scelto «${chosen}». ${hints[position]} I passaggi corretti restano al loro posto.`, "bad");
+      rerenderExperiment();
+      return;
+    }
+    if (mode === "test") s.locked = Math.max(s.locked, play.step + 1);
+    feedback(BOOT_SCENES[play.step].text, "good");
+    rerenderExperiment();
+    romTimer = setTimeout(tick, 3500);
+  }
+  tick();
+}
 function renderROM() {
-  const s=state.sims.rom;
-  if (!s.sequence.every((v,i)=>v===i)) s.sequence=[];
-  if(s.booted) s.sequence=[0,1,2,3];
-  const n=s.sequence.length, labels=["1. Accendi il PC","2. Leggi le istruzioni iniziali","3. Controlla i componenti","4. Avvia il sistema operativo"];
-  $("#simContent").innerHTML=`<div class="experiment"><section class="sim-scene"><h3>Segui l’avvio del computer</h3><div class="computer ${s.booted ? "booted" : "off"}">${s.booted ? "✓ Computer pronto!" : n ? BOOT[n-1] : "PC spento"}</div>${n<4 ? `<button id="checkBoot" class="primary">${labels[n]}</button>` : `<button id="restartBoot">Ripeti l’avvio</button>`}</section><section class="panel"><h3>Un passaggio alla volta</h3>${goals(BOOT.map((label,i)=>[label,s.sequence.includes(i)]))}<p><b>Da ricordare:</b> il firmware contiene le prime istruzioni per avviare il PC. Non scompare quando spegni.</p></section></div>`;
-  if(n<4) $("#checkBoot").onclick=()=>{ s.missing=false; s.sequence.push(n); if(s.sequence.length===4)s.booted=true; feedback(["Hai acceso il PC. Ora deve leggere le istruzioni iniziali.","Il firmware dà le prime istruzioni. Ora controlliamo i componenti.","Controllo completato. Ora può partire il sistema operativo.","Il sistema operativo è pronto. Hai seguito tutto l’avvio!"][n],"good"); rerenderExperiment(); };
-  else $("#restartBoot").onclick=()=>{s.booted=false;s.sequence=[];feedback("Ripartiamo dal PC spento.");rerenderExperiment();};
+  const s = state.sims.rom, playing = romPlayback !== null;
+  const stage = !s.introRead ? "intro" : !s.demoSeen ? "demo" : s.locked < 4 ? "puzzle" : "power";
+  if (s.pool.every((v,i)=>v===i)) s.pool.reverse();
+  const current = playing ? romPlayback.step : -1;
+  const scene = current >= 0 ? BOOT_SCENES[current] : null;
+  const screen = `<div class="rom-screen ${playing ? "rom-playing" : ""} ${s.powerOff && !playing ? "rom-off" : ""}">
+    <span class="rom-scene-icon" aria-hidden="true">${scene ? scene.icon : s.powerOff ? "⏻" : s.locked === 4 ? "✓" : "▣"}</span>
+    <b>${scene ? BOOT[current] : s.powerOff ? "PC spento · corrente tolta" : s.locked === 4 ? "Computer pronto" : "Il computer aspetta di partire"}</b>
+    <p>${scene ? scene.text : s.powerOff ? "La RAM si è svuotata. Le istruzioni iniziali saranno rimaste?" : "Un modello del computer: qui puoi provare senza cambiare il tuo PC."}</p>
+    ${scene ? `<span class="rom-component">${scene.part}</span><div class="rom-scene-dots" aria-label="Passaggio ${current+1} di 4">${[0,1,2,3].map(i=>`<span class="${i===current ? "active" : ""}">${i+1}</span>`).join("")}</div>` : ""}
+    ${playing ? `<button id="romPause">${romPlayback.paused ? "Riprendi l’accensione" : "Pausa: voglio leggere"}</button>` : ""}
+  </div>`;
+  let activity;
+  if (stage === "intro") {
+    activity = `<section class="rom-intro panel"><div class="eyebrow">PRIMA DI GIOCARE · UNA BREVE SPIEGAZIONE</div><h2>Chi dice al computer come partire?</h2>
+      <p>Appena acceso, il PC deve leggere alcune <b>istruzioni iniziali</b>. Questo piccolo programma si chiama <b>firmware</b>: controlla i componenti e prepara l’avvio del sistema operativo.</p>
+      <p>Queste istruzioni <b>restano memorizzate anche senza corrente</b>. Si parla spesso di ROM; nei PC moderni il firmware è generalmente conservato in memoria flash.</p>
+      <div class="rom-route"><span>👀 Guarda l’accensione</span><span>🧩 Ricostruisci l’ordine</span><span>⏻ Spegni e verifica</span></div>
+      <button id="romWatch" class="primary">Ho capito: guarda l’accensione</button></section>`;
+  } else if (stage === "demo") {
+    activity = `<section class="panel"><h2>1 · Guarda che cosa succede all’accensione</h2><p>Segui le quattro scene: tra poco dovrai rimetterle nell’ordine giusto.</p>${screen}
+      <div class="rom-demo-sequence">${BOOT.map((label,i)=>`<div class="${current===i ? "active" : ""}"><b>${i+1}</b> ${label}</div>`).join("")}</div>
+      ${playing ? '<p class="muted">Accensione in corso… osserva i componenti che si illuminano.</p>' : '<button id="romWatch" class="primary">Accendi e osserva</button>'}</section>`;
+  } else if (stage === "puzzle") {
+    activity = `<div class="experiment rom-experiment"><section class="panel"><h2>2 · Rimetti in moto il PC</h2><p>Le tessere si sono mescolate! Cliccale nell’ordine giusto o trascinale negli spazi. Poi prova ad accendere.</p>
+      <div class="boot-slots rom-slots">${[0,1,2,3].map(i=>`<button data-rom-slot="${i}" ${playing || i<s.locked ? "disabled" : ""} class="${i<s.locked ? "rom-locked" : ""}" aria-label="Passaggio ${i+1}${s.sequence[i]===undefined ? ', vuoto' : ', '+BOOT[s.sequence[i]]}${i<s.locked ? ', corretto e bloccato' : ''}"><b>${i<s.locked ? "✓" : i+1}</b>${s.sequence[i]===undefined ? "Inserisci un passaggio" : BOOT[s.sequence[i]]}${i>=s.locked && s.sequence[i]!==undefined ? '<small>Clicca per togliere</small>' : ""}</button>`).join("")}</div>
+      <div class="boot-tiles rom-tiles">${s.pool.filter(i=>!s.sequence.includes(i)).map(i=>`<button data-boot-step="${i}" draggable="${!playing}" ${playing ? "disabled" : ""}><span aria-hidden="true">${BOOT_SCENES[i].icon}</span>${BOOT[i]}</button>`).join("")}</div>
+      <div class="actions"><button id="romTry" class="primary" ${playing ? "disabled" : ""}>Prova ad accendere</button><button id="romReplay" ${playing ? "disabled" : ""}>Riguarda l’esempio</button></div>
+      <p class="muted">I passaggi corretti vengono fissati. Se sbagli, correggi solo quelli successivi.</p></section><section class="sim-scene">${screen}<div class="feedback ${messageType}" role="status">${esc(message || "Sistema le quattro tessere, poi osserva se il computer parte.")}</div></section></div>`;
+  } else {
+    activity = `<section class="panel"><h2>3 · E se togliamo la corrente?</h2><p>Hai ricostruito l’avvio. Ora prova a spegnere il PC: che cosa succede alle istruzioni del firmware?</p>${screen}
+      ${!s.powerOff && !playing && !s.verified ? '<button id="romPowerOff" class="primary">Spegni il PC e togli la corrente</button>' : ""}
+      ${s.powerOff && !playing ? `<div class="rom-prediction"><h3>Alla prossima accensione, il firmware ci sarà ancora?</h3><div class="actions"><button data-rom-prediction="yes" aria-pressed="${s.prediction==='yes'}">Sì, le istruzioni restano</button><button data-rom-prediction="no" aria-pressed="${s.prediction==='no'}">No, si cancellano</button></div><p>Fai una previsione, poi verifica sul computer.</p><button id="romPowerOn" class="primary" ${!s.prediction ? "disabled" : ""}>Riaccendi e verifica</button></div>` : ""}
+      ${playing ? '<p>Riaccensione in corso: osserva se il PC trova ancora le istruzioni iniziali.</p>' : ""}
+      ${s.verified ? '<div class="rom-result"><h3>✓ Il firmware è ancora qui!</h3><p>Il PC è ripartito seguendo gli stessi passaggi. <b>Le istruzioni del firmware si conservano anche senza corrente.</b> Ora salva la scheda del quaderno.</p><button id="romAgain">Riprova la sequenza</button></div>' : ""}
+      <div class="feedback ${messageType}" role="status">${esc(message || "Spegni il PC per continuare la prova.")}</div></section>`;
+  }
+  $("#simContent").innerHTML = activity + `<div class="rom-goals">${goals([["Osserva un’accensione completa",s.demoSeen],["Ricostruisci correttamente i quattro passaggi",s.locked===4],["Spegni, fai una previsione e verifica riaccendendo",s.verified]])}</div>`;
+  if ($("#romPause")) $("#romPause").onclick=()=>{
+    if(!romPlayback) return;
+    romPlayback.paused = !romPlayback.paused;
+    clearTimeout(romTimer);
+    if(!romPlayback.paused) romTimer=setTimeout(romPlayback.next,3500);
+    rerenderExperiment();
+  };
+  if ($("#romWatch")) $("#romWatch").onclick=()=>{s.introRead=true;playROM("demo");};
+  if ($("#romReplay")) $("#romReplay").onclick=()=>playROM("demo");
+  if ($("#romTry")) $("#romTry").onclick=()=>{
+    if(s.sequence.length<4){feedback("Manca qualche tessera: completa i quattro spazi prima di accendere.","bad");rerenderExperiment();return;}
+    playROM("test");
+  };
+  function addTile(i, slot) {
+    if(playing || s.sequence.includes(i) || !Number.isInteger(i) || i<0 || i>3) return;
+    const at = slot===undefined ? s.sequence.length : Math.max(s.locked,Math.min(slot,s.sequence.length));
+    s.sequence.splice(at,0,i);
+    feedback("Tessera inserita. Quando i quattro spazi sono pieni, premi Prova ad accendere.");
+    rerenderExperiment();
+  }
+  root.querySelectorAll("[data-boot-step]").forEach(b=>{
+    b.onclick=()=>addTile(Number(b.dataset.bootStep));
+    b.ondragstart=e=>e.dataTransfer.setData("text/plain",b.dataset.bootStep);
+  });
+  root.querySelectorAll("[data-rom-slot]").forEach(b=>{
+    const i=Number(b.dataset.romSlot);
+    b.onclick=()=>{if(playing||i<s.locked||i>=s.sequence.length)return;s.sequence.splice(i,1);feedback("Tessera rimossa: puoi sceglierne un’altra.");rerenderExperiment();};
+    b.ondragover=e=>{if(!playing&&i>=s.locked)e.preventDefault();};
+    b.ondrop=e=>{e.preventDefault();if(i<s.locked)return;const raw=e.dataTransfer.getData("text/plain");if(/^[0-3]$/.test(raw))addTile(Number(raw),i);};
+  });
+  if($("#romPowerOff")) $("#romPowerOff").onclick=()=>{s.powerOff=true;s.prediction=null;feedback("Corrente tolta. Secondo te, le istruzioni iniziali sono ancora memorizzate?");rerenderExperiment();};
+  root.querySelectorAll("[data-rom-prediction]").forEach(b=>b.onclick=()=>{s.prediction=b.dataset.romPrediction;feedback("Previsione registrata. Ora riaccendi il PC per vedere che cosa succede.");rerenderExperiment();});
+  if($("#romPowerOn")) $("#romPowerOn").onclick=()=>{if(s.prediction)playROM("reboot");};
+  if($("#romAgain")) $("#romAgain").onclick=()=>{
+    s.sequence=[];s.locked=0;s.powerOff=false;s.prediction=null;s.verified=false;
+    s.pool=shuffle([0,1,2,3]);if(s.pool.every((v,i)=>v===i))s.pool.reverse();
+    feedback("Un nuovo giro: rimetti in ordine i passaggi dell’avvio.");rerenderExperiment();
+  };
 }
 function renderCache() {
   const s=state.sims.cache;

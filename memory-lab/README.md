@@ -29,13 +29,13 @@ Le verifiche interrotte si possono riprendere tornando nella postazione e scegli
 | Postazione | Esperimento | Obiettivi |
 | --- | --- | --- |
 | RAM | Dieci programmi, due sfide | Superare 8 GB e osservare il blocco; chiudere programmi per ripartire; tenere aperti 8 programmi sotto gli 8 GB |
-| ROM | Segui l'avvio | Quattro pulsanti guidati, un passaggio alla volta, senza ordinare tessere |
+| ROM | Rimetti in moto il PC | Breve spiegazione, accensione animata con pausa per leggere, quattro tessere da ordinare e previsione da verificare dopo lo spegnimento |
 | Cache | Chiedi due volte A | La prima volta il dato arriva dalla RAM; la seconda è già in cache |
 | HDD | Conserva una fotografia | Salvare, aprire, spegnere e riaccendere il disco: il file resta |
 | SSD | Guarda due caricamenti | Avviare il confronto e indicare quale finisce prima |
 | Unità | Che cosa entra in 8 GB? | Copiare un gioco da 6 GB, un video da 1,5 GB e provare un altro video |
 
-La RAM propone due sfide con dieci programmi da aprire e chiudere. Gli altri esperimenti rimangono guidati e non richiedono conversioni, avvii falliti, eliminazioni o sostituzioni nella cache. La domanda MB/TB è facoltativa. Teoria, verifiche, punteggi e missione finale restano invariati. I salvataggi precedenti sono compatibili.
+La RAM propone due sfide con dieci programmi da aprire e chiudere. La ROM presenta prima una spiegazione e un avvio da osservare; poi permette di ricostruire la sequenza, conserva i passaggi corretti e spiega il primo errore. Infine si verifica la permanenza del firmware dopo aver tolto la corrente. Gli altri esperimenti rimangono invariati. La domanda MB/TB è facoltativa. Teoria, verifiche, punteggi e missione finale restano invariati. I salvataggi precedenti sono compatibili.
 
 Il modello RAM non riserva spazio al sistema operativo, per concentrare l'attenzione sul consumo delle applicazioni. Il caricamento HDD/SSD usa **6 e 2 secondi illustrativi**, non misure effettuate su computer reali. Dimensioni dei file, capacità degli archivi ed esempi sono didattici. La cache usa tre posti: la prova di base richiede soltanto due richieste dello stesso dato, senza simulare tutta la complessità di una CPU reale.
 
@@ -55,7 +55,7 @@ Un messaggio in fondo alla pagina segnala se il browser impedisce il salvataggio
 
 Sui PC condivisi usare **Ricomincia da zero** prima del prossimo studente. È richiesta conferma e viene cancellata soltanto la partita di Memory Lab. Operazione PC non viene modificato.
 
-Il pulsante **Animazioni** riduce i movimenti; viene rispettata anche la preferenza di sistema per le animazioni ridotte. BYTE occupa uno spazio separato dai comandi, così non copre i pulsanti. Su schermi piccoli la spiegazione si apre dal pulsante «BYTE · Aiuto». Le risposte MB/TB alla domanda sulla fotografia mostrano subito una spiegazione vicina e conservano la scelta. Non ci sono suoni automatici. Le azioni sono utilizzabili tramite clic e tastiera. L’avvio si segue premendo un pulsante alla volta. Feedback con testo e simboli affiancano i colori.
+Il pulsante **Animazioni** riduce i movimenti; viene rispettata anche la preferenza di sistema per le animazioni ridotte. BYTE occupa uno spazio separato dai comandi, così non copre i pulsanti. Su schermi piccoli la spiegazione si apre dal pulsante «BYTE · Aiuto». Le risposte MB/TB alla domanda sulla fotografia mostrano subito una spiegazione vicina e conservano la scelta. Non ci sono suoni automatici. Le azioni sono utilizzabili tramite clic e tastiera. Le tessere dell’avvio si inseriscono con clic o trascinamento. Feedback con testo e simboli affiancano i colori.
 
 ## Proposta di lezione: circa 60 minuti
 

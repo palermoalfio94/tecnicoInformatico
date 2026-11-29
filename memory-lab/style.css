@@ -2022,3 +2022,39 @@ select {
 .ram-monitor b { font-size: 21px; }
 .ram-desktop { gap: 8px; font-size: 22px; }
 .ram-challenge-goals { margin-top: 18px; }
+
+/* ROM: spiegazione, scene d’avvio, ricostruzione e prova senza corrente. */
+.rom-station > .exp-instructions, .rom-station > #experimentFeedback { display:none; }
+.rom-intro h2, .rom-station h2 { font-size: 24px; margin: 0 0 16px; }
+.rom-intro p { max-width: 780px; font-size: 18px; line-height: 1.7; }
+.rom-route { display:flex; flex-wrap:wrap; gap:12px; margin:24px 0; }
+.rom-route span { background:var(--panel2); padding:12px 16px; border-radius:10px; }
+.rom-screen { display:grid; justify-items:center; gap:14px; text-align:center; padding:26px; border:2px solid var(--line); border-radius:16px; background:#111d30; margin:16px 0 24px; min-height:250px; }
+.rom-screen b { font-size:23px; color:var(--mint); }
+.rom-screen p { margin:0; max-width:540px; line-height:1.6; }
+.rom-scene-icon { display:grid; place-items:center; width:70px; height:70px; font-size:44px; border:2px solid var(--line); border-radius:16px; }
+.rom-playing { border-color:var(--mint); background:#153a35; }
+.rom-playing .rom-scene-icon { border-color:var(--mint); background:#24574d; }
+.rom-off { background:#0c1420; }
+.rom-off b { color:var(--muted); }
+.rom-component { color:var(--amber); font-size:14px; letter-spacing:.08em; }
+.rom-scene-dots { display:flex; gap:10px; }
+.rom-scene-dots span { border:1px solid var(--line); border-radius:50%; padding:6px 12px; }
+.rom-scene-dots .active { color:#122b27; background:var(--mint); font-weight:700; }
+.rom-demo-sequence { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:18px 0; }
+.rom-demo-sequence > div { padding:14px; border:1px solid var(--line); border-radius:10px; line-height:1.5; }
+.rom-demo-sequence b { display:block; color:var(--mint); }
+.rom-demo-sequence .active { border-color:var(--mint); background:#204c41; }
+.rom-slots button { font-size:16px; min-height:64px; }
+.rom-slots small { display:block; color:var(--muted); margin-top:6px; font-size:14px; }
+.rom-slots .rom-locked { opacity:1; border:1px solid var(--mint); background:#1d4539; color:var(--text); }
+.rom-tiles button span { font-size:27px; }
+.rom-result { padding:18px; border:1px solid var(--mint); border-radius:12px; background:#183d34; }
+.rom-prediction { border:1px solid var(--line); border-radius:12px; padding:20px; }
+.rom-prediction [aria-pressed="true"] { border-color:var(--mint); background:#245247; }
+.rom-goals { margin-top:20px; }
+@media(max-width:600px) {
+  .rom-demo-sequence { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .rom-screen { padding:18px; }
+  .rom-route { display:grid; }
+}
