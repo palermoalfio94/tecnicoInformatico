@@ -1974,3 +1974,6 @@ select {
     padding: 24px 0 40px;
   }
 }
+
+/* Esperimenti guidati: consegne brevi e passaggi sempre visibili. */
+.exp-instructions p{margin:.5rem 0 0}.simple-steps{padding-left:0;list-style:none}.simple-steps li{font-size:1rem;line-height:1.55}.optional-practice{margin-top:1.5rem;padding:1rem;border:1px solid var(--line);border-radius:12px}.optional-practice summary{cursor:pointer;font-weight:700}.sim-scene>p,.panel>p{line-height:1.6}.exp-instructions+#experimentFeedback:has(.feedback){margin-bottom:1rem}

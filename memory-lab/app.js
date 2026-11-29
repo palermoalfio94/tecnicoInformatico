@@ -587,75 +587,50 @@ function discover() {
   };
 }
 function goals(items) {
-  return `<ul class="goals">${items.map(([label, done]) => `<li class="${done ? "done" : ""}">${done ? "✓" : "○"} ${label}</li>`).join("")}</ul>`;
+  return `<ol class="goals simple-steps">${items.map(([label, done]) => `<li class="${done ? "done" : ""}">${done ? "✓" : "○"} ${label}</li>`).join("")}</ol>`;
 }
+const SIMPLE_HELP = [
+  "Apri il browser, salva il documento e spegni il PC. Guarda cosa succede alla RAM e al file salvato.",
+  "Premi il pulsante evidenziato per seguire l’avvio. Un passaggio alla volta, senza indovinare l’ordine.",
+  "Chiedi due volte il dato A. La prima volta arriva dalla RAM; la seconda è già nella cache.",
+  "Salva una fotografia, aprila, poi spegni e riaccendi il disco. La fotografia rimane salvata.",
+  "Avvia il confronto e guarda quale barra finisce prima. Poi scegli HDD oppure SSD.",
+  "Copia un videogioco e un video sulla chiavetta. Prova ad aggiungere un altro video: ci sarà abbastanza spazio?",
+];
 function experiment() {
   const id = CONTENT[station].id;
-  $("#stationBody").innerHTML =
-    `<div id="simContent"></div><div id="experimentFeedback"></div><div class="actions"><button id="completeExperiment" class="primary">${state.experiments[station] ? "Aggiorna il quaderno con le osservazioni" : "Concludi l’esperimento e acquisisci la scheda"}</button><button id="toQuiz">Passa alla verifica</button></div>`;
-  ({
-    ram: renderRAM,
-    rom: renderROM,
-    cache: renderCache,
-    hdd: renderHDD,
-    ssd: renderSSD,
-    units: renderUnits,
-  })[id]();
-  $("#experimentFeedback").innerHTML = feedbackHTML();
+  if (!message) say(SIMPLE_HELP[station]);
+  $("#stationBody").innerHTML = `<div class="exp-instructions"><b>Prova guidata</b><p>${SIMPLE_HELP[station]}</p></div><div id="experimentFeedback">${feedbackHTML()}</div><div id="simContent"></div><div class="actions"><button id="completeExperiment" class="${experimentReady() ? "primary" : ""}">${state.experiments[station] ? "Aggiorna la scheda del quaderno" : "Ho finito: salva la scheda"}</button><button id="toQuiz">Passa alla verifica</button></div>`;
+  ({ram:renderRAM, rom:renderROM, cache:renderCache, hdd:renderHDD, ssd:renderSSD, units:renderUnits})[id]();
   $("#completeExperiment").onclick = completeExperiment;
-  $("#toQuiz").onclick = () => {
-    phase = "quiz";
-    message = "";
-    stationScreen();
-  };
+  $("#toQuiz").onclick = () => { phase = "quiz"; message = ""; stationScreen(); };
 }
-function rerenderExperiment() {
-  save();
-  experiment();
-}
+function rerenderExperiment() { save(); experiment(); }
 function experimentReady(i = station) {
   const s = state.sims;
   return [
-    () =>
-      s.ram.opened.length >= 2 &&
-      s.ram.overflow &&
-      s.ram.saved &&
-      s.ram.shutdown,
-    () => s.rom.failed && s.rom.booted,
-    () => s.cache.requests >= 6 && s.cache.hits >= 1 && s.cache.evictions >= 1,
-    () =>
-      s.hdd.savedKinds.length >= 3 &&
-      s.hdd.reads >= 1 &&
-      s.hdd.deletes >= 1 &&
-      s.hdd.cycled,
-    () => s.ssd.race && s.ssd.scenarios.every(Boolean),
-    () =>
-      s.units.kinds.length >= 3 &&
-      s.units.overflow &&
-      s.units.conversions.every(Boolean),
+    () => s.ram.opened.length >= 1 && s.ram.saved && s.ram.shutdown,
+    () => s.rom.booted,
+    () => s.cache.requests >= 2 && s.cache.hits >= 1,
+    () => s.hdd.savedKinds.length >= 1 && s.hdd.reads >= 1 && s.hdd.cycled && s.hdd.power,
+    () => s.ssd.race && s.ssd.scenarios[0],
+    () => s.units.kinds.includes("game") && s.units.kinds.includes("video") && s.units.overflow,
   ][i]();
 }
 function observation(i) {
-  const s = state.sims;
   return [
-    () =>
-      `Ho aperto ${s.ram.opened.length} tipi di applicazioni, incontrato il limite di 8 GB e spento il PC. La RAM si è svuotata; il file salvato nell’archiviazione è rimasto.`,
-    () =>
-      `Ho ricostruito i quattro passi dell’avvio e confrontato firmware funzionante e danneggiato. Senza firmware valido, il modello non raggiunge il sistema operativo.`,
-    () =>
-      `Ho fatto ${s.cache.requests} richieste: ${s.cache.hits} dati già presenti e ${s.cache.requests - s.cache.hits} dati da cercare nella RAM. Ho osservato ${s.cache.evictions} sostituzioni: ogni volta è uscito il dato entrato da più tempo, con tre posti disponibili.`,
-    () =>
-      `Ho salvato tre tipi di file, recuperato ${s.hdd.reads} file e compiuto ${s.hdd.deletes} ${s.hdd.deletes === 1 ? "eliminazione" : "eliminazioni"}. Dopo lo spegnimento dell’unità, l’archivio ha conservato i file rimasti.`,
-    () =>
-      `Ho confrontato un caricamento HDD (6 s) e SSD (2 s), con tempi illustrativi. Ho scelto l’unità adatta a quattro esigenze, considerando accesso, costo per GB e parti mobili.`,
-    () =>
-      `Ho inserito almeno tre tipi di file nella chiavetta da 8 GB e tentato di superare 8000 MB. Ho verificato che 2 GB = 2000 MB e 24 bit = 3 byte, distinguendo capacità e velocità.`,
-  ][i]();
+    "Ho aperto un programma, salvato un documento e spento il PC. La RAM si è svuotata, mentre il documento salvato sul disco è rimasto.",
+    "Ho seguito l’avvio in quattro passaggi. Il firmware contiene le istruzioni iniziali: prepara il computer prima che parta il sistema operativo.",
+    "Ho chiesto un dato e poi un dato già presente nella cache. La cache conserva una copia dei dati, così la CPU può ritrovarli più rapidamente.",
+    "Ho salvato e aperto un file sul disco. Dopo aver spento e riacceso l’unità, il file era ancora presente: l’HDD conserva i dati senza corrente.",
+    "Ho osservato due caricamenti: nell’esempio l’SSD ha finito prima dell’HDD. I tempi di 2 e 6 secondi servono a capire il confronto e non sono misure reali.",
+    "Ho copiato un videogioco da 6 GB e un video da 1,5 GB su una chiavetta da 8 GB. Un altro video non entra: 9 GB superano la capacità disponibile.",
+  ][i];
 }
 function completeExperiment() {
   if (!experimentReady()) {
     feedback(
-      "Prima completa tutti gli obiettivi indicati con il cerchio. Puoi ripetere le azioni e consultare le spiegazioni.",
+      "Segui i pochi passi indicati con il cerchio. Dopo averli provati, premi di nuovo Ho finito.",
       "bad",
     );
     experiment();
@@ -675,517 +650,77 @@ function completeExperiment() {
   );
   stationScreen();
 }
+
 function renderRAM() {
-  const s = state.sims.ram,
-    apps = [
-      ["Browser", 2],
-      ["Videogioco", 4],
-      ["Editor immagini", 3],
-      ["Lettore musicale", 1],
-    ],
-    used = s.open.reduce((n, i) => n + apps[i][1], 0);
-  $("#simContent").innerHTML =
-    `<div class="exp-instructions"><b>Obiettivo:</b> apri almeno due tipi di applicazioni, prova a superare 8 GB, salva un documento e spegni il PC. I consumi sono illustrativi; nel modello non riserviamo RAM al sistema operativo.</div><div class="experiment"><section class="sim-scene"><h3>COMPUTER VIRTUALE / RAM 8 GB</h3><div class="computer ${s.power ? "booted" : "off"}">${s.power ? `<span>${s.open.length} applicazioni aperte<br><b>${used} GB in uso</b></span>` : "COMPUTER SPENTO<br>RAM vuota"}</div><div class="meter"><span style="width:${(used / 8) * 100}%"></span></div><div class="meter-caption"><span>${used} GB occupati</span><span>${8 - used} GB liberi</span></div><div class="app-buttons">${apps.map(([n, gb], i) => `<button data-ram-app="${i}" class="${s.open.includes(i) ? "opened" : ""}" ${!s.power ? "disabled" : ""}><b>${gb} GB</b>${s.open.includes(i) ? "Chiudi" : "Apri"} ${n}</button>`).join("")}</div><div class="actions"><button id="ramSave" ${!s.power ? "disabled" : ""}>Salva documento sul disco</button><button id="ramPower">${s.power ? "Spegni il computer" : "Accendi il computer"}</button></div></section><section class="panel"><h3>Due luoghi, due funzioni</h3><p>RAM: spazio temporaneo per lavorare.<br>Archiviazione: spazio per conservare i file.</p><div class="archive-files"><span>▤ Relazione già salvata</span>${s.saved ? "<span>▤ Documento del laboratorio</span>" : ""}</div><p class="muted" style="font-size:14px;margin-top:15px">I file nell’archivio restano visibili anche a computer spento.</p>${goals(
-      [
-        ["Apri almeno due tipi di applicazioni", s.opened.length >= 2],
-        ["Prova ad aprire più di 8 GB", s.overflow],
-        ["Salva un documento nell’archiviazione", s.saved],
-        ["Spegni il PC dopo aver salvato", s.shutdown],
-      ],
-    )}</section></div>`;
-  root.querySelectorAll("[data-ram-app]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.ramApp);
-        if (!s.power) return;
-        if (s.open.includes(i)) {
-          s.open = s.open.filter((v) => v !== i);
-          feedback(
-            "Hai chiuso " +
-              apps[i][0] +
-              ": la RAM usata da quell’applicazione torna disponibile.",
-            "good",
-          );
-        } else if (used + apps[i][1] > 8) {
-          s.overflow = true;
-          feedback(
-            "Memoria insufficiente: " +
-              used +
-              " + " +
-              apps[i][1] +
-              " supera 8 GB. Nel modello l’app non si apre; nella realtà il PC può rallentare o non riuscire ad aprirla. Chiudi qualcosa.",
-            "bad",
-          );
-        } else {
-          s.open.push(i);
-          if (!s.opened.includes(i)) s.opened.push(i);
-          feedback(
-            "Hai aperto " +
-              apps[i][0] +
-              ": ora sono occupati " +
-              (used + apps[i][1]) +
-              " GB.",
-            "good",
-          );
-        }
-        rerenderExperiment();
-      }),
-  );
-  $("#ramSave").onclick = () => {
-    s.saved = true;
-    feedback(
-      "Documento scritto nell’archiviazione. Ora spegni e confronta: il file salvato resta, la RAM si svuota.",
-      "good",
-    );
-    rerenderExperiment();
+  const s = state.sims.ram;
+  // Vecchie partite possono avere altri programmi aperti: il valore reale resta visibile.
+  const sizes = [2,4,3,1], total = s.open.reduce((n,i) => n + sizes[i], 0);
+  $("#simContent").innerHTML = `<div class="experiment"><section class="sim-scene"><h3>RAM: il tavolo di lavoro</h3><div class="computer ${s.power ? "booted" : "off"}">${s.power ? `${s.open.length} programmi aperti<br><b>${total} GB nella RAM</b>` : "PC spento<br><b>RAM vuota: 0 GB</b>"}</div><div class="meter"><span style="width:${total / 8 * 100}%"></span></div><div class="actions"><button data-ram-app="0" class="${!s.opened.length ? "primary" : ""}" ${!s.power ? "disabled" : ""}>${s.open.includes(0) ? "Chiudi" : "Apri"} il browser · 2 GB</button><button id="ramSave" class="${s.opened.length && !s.saved ? "primary" : ""}" ${!s.power ? "disabled" : ""}>Salva il documento sul disco</button><button id="ramPower" class="${s.saved && !s.shutdown ? "primary" : ""}">${s.power ? "Spegni il PC" : "Accendi il PC"}</button></div><p>Consumi di esempio, su una RAM da 8 GB.</p></section><section class="panel"><h3>Disco: il posto dei file salvati</h3><div class="archive-files">${s.saved ? "<span>▤ Documento salvato: è ancora qui!</span>" : "Il documento non è ancora salvato."}</div>${goals([["Apri il browser",s.opened.length>=1],["Salva il documento sul disco",s.saved],["Spegni e osserva: RAM vuota, file conservato",s.shutdown]])}<p><b>Da ricordare:</b> la RAM si svuota quando spegni. I file salvati sul disco restano.</p></section></div>`;
+  $("[data-ram-app]").onclick = () => {
+    if (!s.power) return;
+    if (s.open.includes(0)) s.open = s.open.filter(i=>i!==0);
+    else if (total + 2 <= 8) { s.open.push(0); if (!s.opened.includes(0)) s.opened.push(0); }
+    else { feedback("La RAM è piena nella partita precedente. Spegni e riaccendi il PC per liberarla.","bad"); rerenderExperiment(); return; }
+    feedback(s.open.includes(0) ? "Il browser è aperto: usa 2 GB di RAM. Ora salva il documento sul disco." : "Browser chiuso: il suo spazio nella RAM è libero.","good"); rerenderExperiment();
   };
-  $("#ramPower").onclick = () => {
-    s.power = !s.power;
-    if (!s.power) {
-      s.open = [];
-      if (s.saved) s.shutdown = true;
-      feedback(
-        "PC spento: la RAM si è svuotata. I file salvati nell’archiviazione restano disponibili.",
-        "good",
-      );
-    } else
-      feedback(
-        "Computer acceso: la RAM del modello riparte vuota. I file salvati sono ancora nell’archivio.",
-      );
-    rerenderExperiment();
-  };
+  $("#ramSave").onclick = () => { if (!s.power) return; s.saved=true; feedback("Documento salvato sul disco. Ora spegni il PC e confronta RAM e disco.","good"); rerenderExperiment(); };
+  $("#ramPower").onclick = () => { s.power=!s.power; if (!s.power) { s.open=[]; if(s.saved && s.opened.length) s.shutdown=true; } feedback(s.power ? "PC acceso. Il documento salvato è ancora sul disco." : "PC spento: RAM vuota. Il documento salvato sul disco rimane.","good"); rerenderExperiment(); };
 }
-const BOOT = [
-  "Accensione",
-  "Esecuzione del firmware",
-  "Controllo iniziale dell’hardware",
-  "Avvio del sistema operativo dall’archiviazione",
-];
+const BOOT = ["Il PC si accende", "Legge le istruzioni iniziali (firmware)", "Controlla i componenti", "Carica il sistema operativo"];
 function renderROM() {
-  const s = state.sims.rom;
-  $("#simContent").innerHTML =
-    `<div class="exp-instructions"><b>Obiettivo:</b> ricostruisci i quattro passi e avvia il computer. Poi simula un firmware danneggiato e osserva un avvio fallito. Ripristina il firmware per riprovare.</div><div class="experiment"><section class="sim-scene"><h3>CAMERA DI AVVIO / MODELLO SEMPLIFICATO</h3><div class="computer ${s.booted && !s.missing ? "booted" : "off"}">${s.missing ? "FIRMWARE NON VALIDO" : s.booted ? "✓ SISTEMA OPERATIVO PRONTO" : "IN ATTESA DELLA SEQUENZA"}</div><div class="boot-slots">${[0, 1, 2, 3].map((_, i) => `<button data-remove-step="${i}"><b>${i + 1}</b>${s.sequence[i] === undefined ? "Scegli un passaggio" : BOOT[s.sequence[i]]}</button>`).join("")}</div><div class="boot-tiles">${s.pool
-      .filter((i) => !s.sequence.includes(i))
-      .map(
-        (i) =>
-          `<button data-boot-step="${i}" draggable="true"><span>PASSAGGIO DISPONIBILE</span>${BOOT[i]}</button>`,
-      )
-      .join(
-        "",
-      )}</div><p class="muted" style="font-size:13px">Clicca le tessere nell’ordine. Clicca un passaggio inserito per rimuoverlo; puoi anche trascinare una tessera in uno spazio.</p></section><section class="panel"><h3>Metti alla prova l’avvio</h3><p>Il firmware è il software iniziale. Nei PC moderni è generalmente conservato in flash non volatile.</p><div class="actions"><button id="checkBoot" class="primary">Prova ad accendere</button><button id="firmwareToggle">${s.missing ? "Ripristina il firmware" : "Simula firmware danneggiato"}</button></div>${goals(
-      [
-        ["Completa un avvio con la sequenza corretta", s.booted],
-        ["Osserva un avvio con firmware danneggiato", s.failed],
-      ],
-    )}<p class="muted" style="font-size:14px">È soltanto una simulazione: non cambia le impostazioni del tuo computer.</p></section></div>`;
-  function add(i, slot) {
-    if (s.sequence.includes(i)) return;
-    if (slot === undefined || slot >= s.sequence.length) s.sequence.push(i);
-    else s.sequence.splice(slot, 0, i);
-    s.sequence = s.sequence.slice(0, 4);
-    rerenderExperiment();
-  }
-  root.querySelectorAll("[data-boot-step]").forEach((b) => {
-    b.onclick = () => add(Number(b.dataset.bootStep));
-    b.ondragstart = (e) =>
-      e.dataTransfer.setData("text/plain", b.dataset.bootStep);
-  });
-  root.querySelectorAll("[data-remove-step]").forEach((b) => {
-    b.onclick = () => {
-      s.sequence.splice(Number(b.dataset.removeStep), 1);
-      rerenderExperiment();
-    };
-    b.ondragover = (e) => e.preventDefault();
-    b.ondrop = (e) => {
-      e.preventDefault();
-      const id = Number(e.dataTransfer.getData("text/plain"));
-      if (Number.isInteger(id) && id >= 0 && id < 4)
-        add(id, Number(b.dataset.removeStep));
-    };
-  });
-  $("#firmwareToggle").onclick = () => {
-    s.missing = !s.missing;
-    feedback(
-      s.missing
-        ? "Firmware danneggiato nel modello. Prova l’accensione per vedere il risultato."
-        : "Firmware ripristinato. Le istruzioni iniziali sono di nuovo disponibili.",
-    );
-    rerenderExperiment();
-  };
-  $("#checkBoot").onclick = () => {
-    if (s.missing) {
-      s.failed = true;
-      feedback(
-        "Avvio interrotto: manca un firmware valido che prepari il sistema. La RAM da sola non contiene le istruzioni per partire.",
-        "bad",
-      );
-    } else if (s.sequence.length === 4 && s.sequence.every((v, i) => v === i)) {
-      s.booted = true;
-      feedback(
-        "✓ Avvio completato: firmware e controllo hardware precedono l’avvio del sistema operativo dall’archiviazione.",
-        "good",
-      );
-    } else
-      feedback(
-        "L’ordine non è ancora corretto. Prima l’accensione, poi il firmware e il controllo hardware; il sistema operativo arriva dopo.",
-        "bad",
-      );
-    rerenderExperiment();
-  };
+  const s=state.sims.rom;
+  if (!s.sequence.every((v,i)=>v===i)) s.sequence=[];
+  if(s.booted) s.sequence=[0,1,2,3];
+  const n=s.sequence.length, labels=["1. Accendi il PC","2. Leggi le istruzioni iniziali","3. Controlla i componenti","4. Avvia il sistema operativo"];
+  $("#simContent").innerHTML=`<div class="experiment"><section class="sim-scene"><h3>Segui l’avvio del computer</h3><div class="computer ${s.booted ? "booted" : "off"}">${s.booted ? "✓ Computer pronto!" : n ? BOOT[n-1] : "PC spento"}</div>${n<4 ? `<button id="checkBoot" class="primary">${labels[n]}</button>` : `<button id="restartBoot">Ripeti l’avvio</button>`}</section><section class="panel"><h3>Un passaggio alla volta</h3>${goals(BOOT.map((label,i)=>[label,s.sequence.includes(i)]))}<p><b>Da ricordare:</b> il firmware contiene le prime istruzioni per avviare il PC. Non scompare quando spegni.</p></section></div>`;
+  if(n<4) $("#checkBoot").onclick=()=>{ s.missing=false; s.sequence.push(n); if(s.sequence.length===4)s.booted=true; feedback(["Hai acceso il PC. Ora deve leggere le istruzioni iniziali.","Il firmware dà le prime istruzioni. Ora controlliamo i componenti.","Controllo completato. Ora può partire il sistema operativo.","Il sistema operativo è pronto. Hai seguito tutto l’avvio!"][n],"good"); rerenderExperiment(); };
+  else $("#restartBoot").onclick=()=>{s.booted=false;s.sequence=[];feedback("Ripartiamo dal PC spento.");rerenderExperiment();};
 }
 function renderCache() {
-  const s = state.sims.cache;
-  $("#simContent").innerHTML =
-    `<div class="exp-instructions"><b>Obiettivo:</b> fai almeno sei richieste, trova un dato già presente e provoca una sostituzione. La cache ha tre posti. Regola <b>prima entra, prima esce</b>: esce il dato inserito da più tempo; una lettura di un dato già presente non cambia l’ordine.</div><div class="experiment"><section class="sim-scene"><h3>CPU / CACHE / RAM</h3><div class="flow"><div class="flow-block">CPU</div><span class="flow-link">↔</span><div class="flow-block" style="border-color:var(--amber)">CACHE</div><span class="flow-link">↔</span><div class="flow-block">RAM</div></div><div class="cache-slots">${[0, 1, 2].map((_, i) => `<div class="cache-slot ${s.slots[i] ? "filled" : ""}">${s.slots[i] || "–"}</div>`).join("")}</div><p class="muted" style="font-size:14px;text-align:center">Più vecchio a sinistra · più recente a destra</p><div class="counter-row"><div><b>${s.requests}</b><span>RICHIESTE</span></div><div><b>${s.hits}</b><span>DATI TROVATI</span></div><div><b>${s.requests - s.hits}</b><span>DATI DA CERCARE</span></div></div></section><section class="panel"><h3>Quale dato serve alla CPU?</h3><div class="data-buttons">${["A", "B", "C", "D", "E"].map((d) => `<button data-request="${d}">${d}</button>`).join("")}</div><p class="muted" style="margin-top:17px">Tempo simbolico: dato trovato (hit) = 1 unità; dato da cercare (miss) = 5 unità. Sono tempi di esempio, non misurati su un computer reale.</p>${goals(
-      [
-        ["Esegui almeno sei richieste", s.requests >= 6],
-        ["Trova almeno una volta il dato in cache", s.hits >= 1],
-        ["Inserisci un dato quando i tre posti sono pieni", s.evictions >= 1],
-      ],
-    )}<button class="small quiet" id="clearCache">Svuota la cache</button></section></div>`;
-  root.querySelectorAll("[data-request]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const d = b.dataset.request;
-        s.requests++;
-        if (s.slots.includes(d)) {
-          s.hits++;
-          s.last =
-            "DATO TROVATO (hit): " +
-            d +
-            " è già nella cache. Recupero in 1 unità simbolica.";
-          feedback(s.last, "good");
-        } else {
-          let evicted = "";
-          if (s.slots.length === 3) {
-            evicted = s.slots.shift();
-            s.evictions++;
-          }
-          s.slots.push(d);
-          s.last =
-            "DATO DA CERCARE (miss): " +
-            d +
-            " viene recuperato dalla RAM in 5 unità simboliche." +
-            (evicted
-              ? " Esce " + evicted + ", il dato entrato da più tempo."
-              : " Una copia entra nella cache.");
-          feedback(s.last);
-        }
-        rerenderExperiment();
-      }),
-  );
-  $("#clearCache").onclick = () => {
-    s.slots = [];
-    feedback(
-      "Cache svuotata: la prossima richiesta sarà un miss. I contatori del tuo esperimento restano registrati.",
-    );
-    rerenderExperiment();
-  };
+  const s=state.sims.cache;
+  $("#simContent").innerHTML=`<div class="experiment"><section class="sim-scene"><h3>La CPU chiede il dato A</h3><div class="flow"><div class="flow-block">CPU</div><span class="flow-link">↔</span><div class="flow-block">CACHE</div><span class="flow-link">↔</span><div class="flow-block">RAM</div></div><div class="cache-slots">${[0,1,2].map((_,i)=>`<div class="cache-slot ${s.slots[i] ? "filled" : ""}">${s.slots[i] || "–"}</div>`).join("")}</div><button class="primary" data-request="A">${s.slots.includes("A") ? "Chiedi di nuovo il dato A" : "Chiedi il dato A"}</button><p>${s.last || "La cache è vuota. Premi il pulsante per cercare A."}</p></section><section class="panel"><h3>La stessa richiesta, due volte</h3>${goals([["Chiedi un dato: arriva dalla RAM",s.requests>=1],["Chiedi di nuovo un dato già nella cache",s.hits>=1]])}<p><b>Da ricordare:</b> una copia in cache permette di ritrovare il dato più rapidamente, senza cercarlo di nuovo nella RAM.</p></section></div>`;
+  $("[data-request]").onclick=()=>{s.requests++;if(s.slots.includes("A")){s.hits++;s.last="✓ A è già nella cache: la CPU lo trova qui, più rapidamente.";}else{if(s.slots.length===3){s.slots.shift();s.evictions++;}s.slots.push("A");s.last="A arriva dalla RAM. Una copia viene messa nella cache: ora chiedilo di nuovo.";}feedback(s.last,"good");rerenderExperiment();};
 }
-function sumFiles(files) {
-  return files.reduce((t, f) => t + f.mb, 0);
-}
-function fileRows(files, read = false) {
-  return files.length
-    ? `<ul class="file-list">${files.map((f) => `<li><span>${esc(f.name)}<small>${f.mb.toLocaleString("it-IT")} MB</small></span>${read ? `<button data-read-file="${esc(f.id)}">Recupera</button>` : ""}<button data-delete-file="${esc(f.id)}" aria-label="Elimina ${esc(f.name)}">Elimina</button></li>`).join("")}</ul>`
-    : '<p class="muted" style="margin-top:20px">Archivio vuoto: aggiungi il primo file.</p>';
-}
+function sumFiles(files) { return files.reduce((t,f)=>t+f.mb,0); }
 function renderHDD() {
-  const s = state.sims.hdd,
-    used = sumFiles(s.files),
-    kinds = [
-      ["doc", "Documento", 200],
-      ["photo", "Fotografia", 800],
-      ["video", "Video", 3000],
-    ];
-  $("#simContent").innerHTML =
-    `<div class="exp-instructions"><b>Obiettivo:</b> salva tre tipi di file, recuperane uno, eliminane uno e spegni/riaccendi l’unità. Capacità didattica: 8000 MB; le dimensioni sono illustrative.</div><div class="experiment"><section class="sim-scene"><h3>ARCHIVIO MAGNETICO / ${s.power ? "ONLINE" : "SPENTO"}</h3><div class="disk-wrap" id="diskMotion">${hardware("hdd")}</div><div class="meter"><span style="width:${used / 80}%"></span></div><div class="meter-caption"><span>${used} MB usati</span><span>${8000 - used} MB liberi</span></div><div class="actions">${kinds.map(([id, name, mb]) => `<button data-hdd-add="${id}" class="small" ${!s.power ? "disabled" : ""}>Salva ${name}<br>${mb} MB</button>`).join("")}</div><button id="hddPower" class="small quiet" style="margin-top:12px">${s.power ? "Spegni l’unità" : "Riaccendi l’unità"}</button></section><section class="panel"><h3>File nell’archivio</h3>${fileRows(s.files, s.power)}${!s.power ? '<p class="muted">Elenco conservato: per leggere o eliminare, riaccendi l’unità.</p>' : ""}${goals(
-      [
-        ["Salva documento, fotografia e video", s.savedKinds.length >= 3],
-        ["Recupera almeno un file", s.reads >= 1],
-        ["Elimina almeno un file", s.deletes >= 1],
-        ["Spegni l’unità con almeno un file salvato", s.cycled],
-      ],
-    )}</section></div>`;
-  root.querySelectorAll("[data-hdd-add]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (!s.power) return;
-        const [kind, name, mb] = kinds.find((k) => k[0] === b.dataset.hddAdd);
-        if (used + mb > 8000) {
-          feedback(
-            "Spazio insufficiente: il file non viene salvato. Elimina un file oppure scegli un file più piccolo.",
-            "bad",
-          );
-        } else if (s.files.length >= 100) {
-          feedback(
-            "Hai raggiunto il limite didattico di 100 file. Elimina un file prima di continuare.",
-            "bad",
-          );
-        } else {
-          s.files.push({
-            id: "h" + ++s.serial,
-            kind,
-            name: name + " " + s.serial,
-            mb,
-          });
-          if (!s.savedKinds.includes(kind)) s.savedKinds.push(kind);
-          feedback(
-            "File salvato: lo spazio occupato aumenta di " +
-              mb +
-              " MB. Il file è nell’archiviazione non volatile.",
-            "good",
-          );
-        }
-        rerenderExperiment();
-      }),
-  );
-  root.querySelectorAll("[data-read-file]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (!s.power) return;
-        const file = s.files.find((f) => f.id === b.dataset.readFile);
-        if (!file) return;
-        s.reads++;
-        feedback(
-          "Recuperato " +
-            file.name +
-            ": la testina cerca i dati. Leggere non elimina il file e non cambia lo spazio occupato.",
-          "good",
-        );
-        rerenderExperiment();
-        $("#diskMotion")?.classList.add("busy");
-        setTimeout(() => {
-          if (view === "station" && station === 3)
-            $("#diskMotion")?.classList.remove("busy");
-        }, 1600);
-      }),
-  );
-  root.querySelectorAll("[data-delete-file]").forEach((b) => {
-    b.disabled = !s.power;
-    b.onclick = () => {
-      if (!s.power) return;
-      const f = s.files.find((f) => f.id === b.dataset.deleteFile);
-      if (!f) return;
-      s.files = s.files.filter((v) => v.id !== f.id);
-      s.deletes++;
-      feedback(
-        "Eliminato " +
-          f.name +
-          ": liberati " +
-          f.mb +
-          " MB nell’archivio virtuale.",
-        "good",
-      );
-      rerenderExperiment();
-    };
-  });
-  $("#hddPower").onclick = () => {
-    s.power = !s.power;
-    if (!s.power && s.files.length) s.cycled = true;
-    feedback(
-      s.power
-        ? "Unità riaccesa: i file salvati sono ancora presenti."
-        : "Unità spenta: i file conservati non scompaiono. L’HDD è non volatile.",
-      "good",
-    );
-    rerenderExperiment();
-  };
+  const s=state.sims.hdd;
+  $("#simContent").innerHTML=`<div class="experiment"><section class="sim-scene"><h3>Disco ${s.power ? "acceso" : "spento"}</h3><div class="disk-wrap" id="diskMotion">${hardware("hdd")}</div><div class="actions"><button data-hdd-add="photo" class="${!s.savedKinds.length ? "primary" : ""}" ${!s.power ? "disabled" : ""}>Salva una fotografia</button><button id="hddPower" class="${s.reads && !(s.cycled && s.power) ? "primary" : ""}">${s.power ? "Spegni il disco" : "Riaccendi il disco"}</button></div></section><section class="panel"><h3>File salvati</h3>${s.files.length ? `<ul class="file-list">${s.files.map(f=>`<li><span>▧ ${esc(f.name)}</span><button data-read-file="${esc(f.id)}" ${!s.power ? "disabled" : ""}>Apri il file</button></li>`).join("")}</ul>` : "<p>Nessun file salvato. Salva la prima fotografia.</p>"}${!s.power ? "<p>Il disco è spento. I file restano memorizzati; per aprirli devi riaccenderlo.</p>" : ""}${goals([["Salva una fotografia",s.savedKinds.length>=1],["Apri un file",s.reads>=1],["Spegni e riaccendi: i file sono ancora qui",s.cycled&&s.power]])}<p><b>Da ricordare:</b> i file sul disco restano anche senza corrente.</p></section></div>`;
+  $("[data-hdd-add]").onclick=()=>{if(!s.power)return;if(sumFiles(s.files)+800>8000){feedback("Il disco del modello è pieno. Puoi aprire un file già presente.","bad");}else{s.files.push({id:"h"+(++s.serial),kind:"photo",name:"Fotografia "+s.serial,mb:800});if(!s.savedKinds.includes("photo"))s.savedKinds.push("photo");feedback("Fotografia salvata sul disco. Ora premi Apri il file.","good");}rerenderExperiment();};
+  root.querySelectorAll("[data-read-file]").forEach(b=>b.onclick=()=>{if(!s.power)return;s.reads++;feedback("Fotografia aperta! Il file rimane sul disco. Ora spegni e riaccendi il disco.","good");rerenderExperiment();});
+  $("#hddPower").onclick=()=>{s.power=!s.power;if(!s.power&&s.files.length)s.cycled=true;feedback(s.power ? "Disco riacceso: i file salvati sono ancora presenti!" : "Disco spento: i file restano memorizzati. Ora riaccendilo.","good");rerenderExperiment();};
 }
 function renderSSD() {
-  const s = state.sims.ssd;
-  $("#simContent").innerHTML =
-    `<div class="exp-instructions"><b>Obiettivo:</b> avvia un confronto e scegli l’unità adatta a tutte le quattro situazioni. Computer uguali, cambia soltanto l’archiviazione. <b>Tempi di esempio, non misurati su computer reali.</b></div><div class="experiment"><section class="sim-scene"><h3>DUE COMPUTER / UN CARICAMENTO</h3><div class="race-lane"><h3>Computer con HDD <span>6 s illustrativi</span></h3><div class="meter"><span id="hddRace" style="width:${s.race ? "100" : "0"}%"></span></div><span id="hddRaceText">${s.race ? "✓ Caricamento completato" : "In attesa"}</span></div><div class="race-lane ssd"><h3>Computer con SSD <span>2 s illustrativi</span></h3><div class="meter"><span id="ssdRace" style="width:${s.race ? "100" : "0"}%"></span></div><span id="ssdRaceText">${s.race ? "✓ Caricamento completato" : "In attesa"}</span></div><button id="startRace" class="primary">${s.race ? "Ripeti il confronto" : "Avvia il caricamento"}</button><p class="muted" style="font-size:14px;margin-top:16px">L’SSD accede ai chip senza movimenti di testine. Le prestazioni reali variano con prodotto e carico.</p></section><section class="panel"><h3>Quale unità sceglieresti?</h3>${SCENARIOS.map((sc, i) => `<div class="scenario"><p>${sc.text}</p>${s.scenarios[i] ? `<span class="done-label">✓ ${sc.answer.toUpperCase()}: ${sc.why}</span>` : `<button data-scenario="${i}" data-device="hdd" class="small">HDD</button> <button data-scenario="${i}" data-device="ssd" class="small">SSD</button>`}</div>`).join("")}${goals(
-      [
-        ["Osserva entrambi i caricamenti conclusi", s.race],
-        ["Completa le quattro scelte ragionate", s.scenarios.every(Boolean)],
-      ],
-    )}</section></div>`;
-  $("#startRace").onclick = () => {
-    s.started = Date.now();
-    startRaceTimer();
-    save();
-  };
-  root.querySelectorAll("[data-scenario]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.scenario),
-          correct = b.dataset.device === SCENARIOS[i].answer;
-        if (correct) s.scenarios[i] = true;
-        feedback(
-          (correct ? "✓ Scelta adatta. " : "Rifletti ancora. ") +
-            SCENARIOS[i].why,
-          correct ? "good" : "bad",
-        );
-        rerenderExperiment();
-      }),
-  );
-  if (s.started) startRaceTimer();
+  const s=state.sims.ssd;
+  $("#simContent").innerHTML=`<div class="experiment"><section class="sim-scene"><h3>Lo stesso caricamento su due computer</h3><div class="race-lane"><h3>HDD · disco con parti in movimento</h3><div class="meter"><span id="hddRace" style="width:${s.race?100:0}%"></span></div><span id="hddRaceText">${s.race?"✓ Finito in 6 secondi":"In attesa"}</span></div><div class="race-lane ssd"><h3>SSD · memoria con chip</h3><div class="meter"><span id="ssdRace" style="width:${s.race?100:0}%"></span></div><span id="ssdRaceText">${s.race?"✓ Finito in 2 secondi":"In attesa"}</span></div><button id="startRace" class="primary">${s.race?"Ripeti il confronto":"Avvia il confronto"}</button><p>Tempi inventati per questo esempio: 6 e 2 secondi. Le prestazioni reali possono cambiare.</p></section><section class="panel"><h3>Quale ha finito prima?</h3><p>Guarda le due barre, poi scegli.</p><div class="actions"><button data-device="hdd" ${!s.race?"disabled":""}>HDD</button><button data-device="ssd" ${!s.race?"disabled":""}>SSD</button></div>${goals([["Avvia e osserva il confronto",s.race],["Indica quale ha finito prima",s.scenarios[0]]])}<p><b>Da ricordare:</b> un SSD può caricare dati più rapidamente di un HDD, senza testine o piatti in movimento.</p></section></div>`;
+  $("#startRace").onclick=()=>{s.started=Date.now();startRaceTimer();save();};
+  root.querySelectorAll("[data-device]").forEach(b=>b.onclick=()=>{if(!s.race)return;const ok=b.dataset.device==="ssd";if(ok)s.scenarios[0]=true;feedback(ok?"✓ Esatto: nell’esempio l’SSD finisce in 2 secondi, l’HDD in 6." : "Guarda i tempi: 2 secondi sono meno di 6. Quale unità ha impiegato 2 secondi?",ok?"good":"bad");rerenderExperiment();});
+  if(s.started) startRaceTimer();
 }
 function startRaceTimer() {
   clearInterval(raceTimer);
-  const s = state.sims.ssd;
-  function tick() {
-    const elapsed = Date.now() - s.started;
-    if (view !== "station" || station !== 4 || phase !== "experiment") {
-      clearInterval(raceTimer);
-      return;
-    }
-    const h = clamp((elapsed / 6000) * 100, 0, 100),
-      d = clamp((elapsed / 2000) * 100, 0, 100);
-    $("#hddRace").style.width = h + "%";
-    $("#ssdRace").style.width = d + "%";
-    $("#hddRaceText").textContent =
-      h === 100 ? "✓ Caricamento completato" : Math.round(h) + "%";
-    $("#ssdRaceText").textContent =
-      d === 100 ? "✓ Caricamento completato" : Math.round(d) + "%";
-    $("#startRace").disabled = true;
-    if (h === 100) {
-      clearInterval(raceTimer);
-      s.race = true;
-      s.started = 0;
-      feedback(
-        "✓ Confronto concluso. Il modello rende visibile un accesso più rapido dell’SSD. I tempi non sono una promessa sulle prestazioni reali.",
-        "good",
-      );
-      rerenderExperiment();
-    }
+  const s=state.sims.ssd;
+  function tick(){
+    if(view!=="station"||station!==4||phase!=="experiment"){clearInterval(raceTimer);return;}
+    const elapsed=Date.now()-s.started,h=clamp(elapsed/6000*100,0,100),d=clamp(elapsed/2000*100,0,100);
+    $("#hddRace").style.width=h+"%";$("#ssdRace").style.width=d+"%";
+    $("#hddRaceText").textContent=h===100?"✓ Finito in 6 secondi":Math.round(h)+"%";
+    $("#ssdRaceText").textContent=d===100?"✓ Finito in 2 secondi":Math.round(d)+"%";
+    $("#startRace").disabled=true;
+    if(h===100){clearInterval(raceTimer);s.race=true;s.started=0;feedback("Confronto finito. Quale barra ha raggiunto prima il traguardo?","good");rerenderExperiment();}
   }
-  tick();
-  if (s.started) raceTimer = setInterval(tick, 100);
+  tick();if(s.started)raceTimer=setInterval(tick,100);
 }
 function photoUnitExplanation(answer) {
-  return answer === "yes"
-    ? "✓ Corretto: una fotografia può occupare alcuni MB. La dimensione cambia con la qualità e il formato."
-    : "✕ Riprova: i TB indicano uno spazio molto grande, adatto a un intero archivio. Per una singola fotografia scegli MB.";
+  return answer==="yes" ? "✓ Corretto: una fotografia può occupare alcuni MB. La dimensione cambia con qualità e formato." : "Riprova: i TB sono adatti a un intero archivio. Per una singola fotografia scegli MB.";
 }
 function renderUnits() {
-  const s = state.sims.units,
-    used = sumFiles(s.files);
-  $("#simContent").innerHTML =
-    `<div class="exp-instructions"><b>Obiettivo:</b> inserisci almeno tre tipi di file, prova a superare la capacità e risolvi i tre piccoli esercizi. 8 GB = 8000 MB, usando multipli decimali. Tutte le dimensioni dei file sono esempi.</div><div class="experiment"><section class="sim-scene"><h3>CHIAVETTA USB / 8 GB</h3><div class="usb-visual">${(used / 1000).toLocaleString("it-IT")} / 8 GB</div><div class="meter"><span style="width:${used / 80}%"></span></div><div class="meter-caption"><span>${used} MB usati</span><span>${8000 - used} MB liberi</span></div><div class="actions">${FILES.map((f) => `<button class="small" data-usb-add="${f.id}">${f.icon} ${f.name}<br>${f.mb} MB</button>`).join("")}</div>${fileRows(s.files)}<p class="muted" style="font-size:13px">Puoi aggiungere più copie dello stesso tipo di file ed eliminarle singolarmente.</p></section><section class="panel"><h3>Traduci le quantità</h3><div class="calc-field"><label for="convert0">2 GB = quanti MB?</label><div class="calc-row"><input id="convert0" type="number" min="0" placeholder="MB" ${s.conversions[0] ? 'disabled value="2000"' : ""}><button data-conversion="0" ${s.conversions[0] ? "disabled" : ""}>${s.conversions[0] ? "✓" : "Verifica"}</button></div></div><div class="calc-field"><label for="convert1">24 bit = quanti byte?</label><div class="calc-row"><input id="convert1" type="number" min="0" placeholder="byte" ${s.conversions[1] ? 'disabled value="3"' : ""}><button data-conversion="1" ${s.conversions[1] ? "disabled" : ""}>${s.conversions[1] ? "✓" : "Verifica"}</button></div></div><div class="calc-field"><p style="font-size:14px">Quale unità è ragionevole per una fotografia digitale?</p><div class="photo-unit-answers" role="group" aria-label="Scegli l’unità per una fotografia"><button type="button" data-photo-unit="yes" aria-pressed="${s.photoAnswer === "yes"}">${s.photoAnswer === "yes" ? "✓ MB" : "MB"}</button> <button type="button" data-photo-unit="no" aria-pressed="${s.photoAnswer === "no"}">${s.photoAnswer === "no" ? "✕ TB" : "TB"}</button></div><p id="photoFeedback" class="inline-feedback ${s.photoAnswer === "yes" ? "good" : "bad"}" role="status" ${s.photoAnswer ? "" : "hidden"}>${s.photoAnswer ? photoUnitExplanation(s.photoAnswer) : ""}</p></div><div class="calc-field"><p style="font-size:14px">Quale misura indica una capacità?</p><button data-capacity="yes" class="small" ${s.conversions[2] ? "disabled" : ""}>8 GB</button> <button data-capacity="no" class="small" ${s.conversions[2] ? "disabled" : ""}>100 MB/s</button>${s.conversions[2] ? "<span> ✓</span>" : ""}</div>${goals(
-      [
-        ["Inserisci almeno tre tipi di file", s.kinds.length >= 3],
-        ["Prova a superare 8000 MB", s.overflow],
-        ["Completa i tre esercizi", s.conversions.every(Boolean)],
-      ],
-    )}<p class="muted" style="font-size:14px">Scala decimale: byte · KB · MB · GB · TB. Ogni gradino vale 1000. Un byte contiene 8 bit.</p></section></div>`;
-  root.querySelectorAll("[data-usb-add]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const f = FILES.find((f) => f.id === b.dataset.usbAdd);
-        if (used + f.mb > 8000) {
-          s.overflow = true;
-          feedback(
-            "Capacità superata: " +
-              used +
-              " + " +
-              f.mb +
-              " = " +
-              (used + f.mb) +
-              " MB, più di 8000. Il file non è stato copiato.",
-            "bad",
-          );
-        } else if (s.files.length >= 100) {
-          feedback(
-            "Limite didattico di 100 file: elimina qualche elemento prima di continuare.",
-            "bad",
-          );
-        } else {
-          s.files.push({
-            id: "u" + ++s.serial,
-            kind: f.id,
-            name: f.name + " " + s.serial,
-            mb: f.mb,
-          });
-          if (!s.kinds.includes(f.id)) s.kinds.push(f.id);
-          feedback(
-            "Aggiunto " +
-              f.name +
-              ": " +
-              f.mb +
-              " MB in più. Rimangono " +
-              (8000 - used - f.mb) +
-              " MB.",
-            "good",
-          );
-        }
-        rerenderExperiment();
-      }),
-  );
-  root.querySelectorAll("[data-delete-file]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        s.files = s.files.filter((f) => f.id !== b.dataset.deleteFile);
-        feedback(
-          "File eliminato: lo spazio della chiavetta torna disponibile.",
-          "good",
-        );
-        rerenderExperiment();
-      }),
-  );
-  root.querySelectorAll("[data-conversion]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.conversion),
-          input = $("#convert" + i),
-          valid =
-            input.value.trim() !== "" && Number(input.value) === [2000, 3][i];
-        if (valid) s.conversions[i] = true;
-        feedback(
-          valid
-            ? "✓ Corretto. " +
-                (i === 0 ? "2 × 1000 = 2000 MB." : "24 ÷ 8 = 3 byte.")
-            : i === 0
-              ? "Da GB a MB moltiplichi per 1000. Riprova."
-              : "Ogni byte contiene 8 bit. Dividi 24 per 8.",
-          valid ? "good" : "bad",
-        );
-        rerenderExperiment();
-      }),
-  );
-  root.querySelectorAll("[data-photo-unit]").forEach((button) => {
-    button.onclick = () => {
-      // Aggiorna soltanto la domanda: il risultato resta vicino ai pulsanti,
-      // lo scorrimento non cambia e le conversioni ancora da inviare restano intatte.
-      s.photoAnswer = button.dataset.photoUnit;
-      const correct = s.photoAnswer === "yes";
-      const explanation = photoUnitExplanation(s.photoAnswer);
-      const result = $("#photoFeedback");
-      result.hidden = false;
-      result.className = "inline-feedback " + (correct ? "good" : "bad");
-      result.textContent = explanation;
-      root.querySelectorAll("[data-photo-unit]").forEach((option) => {
-        const chosen = option.dataset.photoUnit === s.photoAnswer;
-        option.setAttribute("aria-pressed", String(chosen));
-        option.textContent =
-          option.dataset.photoUnit === "yes"
-            ? chosen
-              ? "✓ MB"
-              : "MB"
-            : chosen
-              ? "✕ TB"
-              : "TB";
-      });
-      $("#announcer").textContent = explanation;
-      save();
-    };
-  });
-  root.querySelectorAll("[data-capacity]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const correct = b.dataset.capacity === "yes";
-        if (correct) s.conversions[2] = true;
-        feedback(
-          correct
-            ? "✓ 8 GB indica quanti dati entrano. 100 MB/s indica quanti dati passano in un secondo."
-            : "MB/s indica una velocità: contiene il tempo, in secondi. Cerca una quantità di spazio.",
-          correct ? "good" : "bad",
-        );
-        rerenderExperiment();
-      }),
-  );
+  const s=state.sims.units,used=sumFiles(s.files),gb=n=>(n/1000).toLocaleString("it-IT"),files=["game","video"].map(id=>FILES.find(f=>f.id===id));
+  $("#simContent").innerHTML=`<div class="experiment"><section class="sim-scene"><h3>Che cosa entra in una chiavetta da 8 GB?</h3><div class="usb-visual">${gb(used)} / 8 GB</div><div class="meter"><span style="width:${used/80}%"></span></div><div class="meter-caption"><span>${gb(used)} GB usati</span><span>${gb(8000-used)} GB liberi</span></div><div class="actions">${files.map(f=>`<button data-usb-add="${f.id}">${f.id==="game"?"Copia un videogioco":"Copia un video"}<br>${gb(f.mb)} GB</button>`).join("")}</div>${s.files.length?`<ul class="file-list">${s.files.map(f=>`<li><span>${esc(f.name)} · ${gb(f.mb)} GB</span><button data-delete-file="${esc(f.id)}">Elimina</button></li>`).join("")}</ul>`:"<p>Chiavetta vuota: inizia dal videogioco.</p>"}<p>Dimensioni dei file scelte per l’esercizio.</p></section><section class="panel"><h3>Tre piccoli passi</h3>${goals([["Copia un videogioco da 6 GB",s.kinds.includes("game")],["Copia un video da 1,5 GB",s.kinds.includes("video")],["Prova a copiare un altro video: entra?",s.overflow]])}<p><b>Da ricordare:</b> puoi copiare un file soltanto se c’è abbastanza spazio libero.</p><details class="optional-practice"><summary>Una domanda in più (facoltativa)</summary><p>Per una fotografia digitale, quale unità è ragionevole?</p><div class="photo-unit-answers"><button data-photo-unit="yes" aria-pressed="${s.photoAnswer==="yes"}">MB</button> <button data-photo-unit="no" aria-pressed="${s.photoAnswer==="no"}">TB</button></div><p id="photoFeedback" role="status" ${s.photoAnswer?"":"hidden"} class="inline-feedback ${s.photoAnswer==="yes"?"good":"bad"}">${s.photoAnswer?photoUnitExplanation(s.photoAnswer):""}</p></details></section></div>`;
+  root.querySelectorAll("[data-usb-add]").forEach(b=>b.onclick=()=>{const f=FILES.find(f=>f.id===b.dataset.usbAdd);if(used+f.mb>8000){s.overflow=true;feedback(`${gb(used)} + ${gb(f.mb)} = ${gb(used+f.mb)} GB: supera 8 GB. Il file non entra e non è stato copiato.`,"good");}else{s.files.push({id:"u"+(++s.serial),kind:f.id,name:f.name+" "+s.serial,mb:f.mb});if(!s.kinds.includes(f.id))s.kinds.push(f.id);feedback(`File copiato! Restano ${gb(8000-used-f.mb)} GB liberi.` ,"good");}rerenderExperiment();});
+  root.querySelectorAll("[data-delete-file]").forEach(b=>b.onclick=()=>{s.files=s.files.filter(f=>f.id!==b.dataset.deleteFile);feedback("File eliminato: lo spazio torna libero.","good");rerenderExperiment();});
+  root.querySelectorAll("[data-photo-unit]").forEach(b=>b.onclick=()=>{s.photoAnswer=b.dataset.photoUnit;const result=$("#photoFeedback");result.hidden=false;result.className="inline-feedback "+(s.photoAnswer==="yes"?"good":"bad");result.textContent=photoUnitExplanation(s.photoAnswer);root.querySelectorAll("[data-photo-unit]").forEach(option=>option.setAttribute("aria-pressed",String(option.dataset.photoUnit===s.photoAnswer)));$("#announcer").textContent=result.textContent;save();});
 }
+
 // Verifiche: un tentativo ha 5 domande; almeno un esercizio pratico è sempre incluso.
 function newQuiz() {
   const pool = CONTENT[station].questions,

@@ -28,14 +28,16 @@ Le verifiche interrotte si possono riprendere tornando nella postazione e scegli
 
 | Postazione | Esperimento | Obiettivi |
 | --- | --- | --- |
-| RAM | Gestisci un PC con 8 GB | Aprire due tipi di app; tentare di superare la capacità; salvare e spegnere |
-| ROM | Ricostruisci l'avvio | Avviare nella sequenza corretta e osservare il firmware danneggiato |
-| Cache | Richiedi i dati A–E | Sei richieste, almeno un hit e una sostituzione con regola FIFO |
-| HDD | Gestisci un archivio da 8000 MB | Salvare tre tipi di file, recuperare, eliminare e spegnere l'unità |
-| SSD | Confronta due caricamenti | Osservare la gara e scegliere l'unità per quattro esigenze |
-| Unità | Riempi una chiavetta da 8 GB | Tre tipi di file, capacità superata e piccoli esercizi sulle misure |
+| RAM | Osserva RAM e disco | Aprire il browser, salvare un documento e spegnere: la RAM si svuota, il file resta |
+| ROM | Segui l'avvio | Quattro pulsanti guidati, un passaggio alla volta, senza ordinare tessere |
+| Cache | Chiedi due volte A | La prima volta il dato arriva dalla RAM; la seconda è già in cache |
+| HDD | Conserva una fotografia | Salvare, aprire, spegnere e riaccendere il disco: il file resta |
+| SSD | Guarda due caricamenti | Avviare il confronto e indicare quale finisce prima |
+| Unità | Che cosa entra in 8 GB? | Copiare un gioco da 6 GB, un video da 1,5 GB e provare un altro video |
 
-Il modello RAM non riserva spazio al sistema operativo, per concentrare l'attenzione sul consumo delle applicazioni. Il caricamento HDD/SSD usa **6 e 2 secondi illustrativi**, non misure effettuate su computer reali. Dimensioni dei file, capacità degli archivi ed esempi sono didattici. La cache usa tre posti e una regola FIFO dichiarata, senza simulare tutta la complessità di una CPU reale.
+Le prove sono guidate e non richiedono conversioni, avvii falliti, eliminazioni o sostituzioni nella cache. La domanda MB/TB è facoltativa. Teoria, verifiche, punteggi e missione finale restano invariati. I salvataggi precedenti sono compatibili.
+
+Il modello RAM non riserva spazio al sistema operativo, per concentrare l'attenzione sul consumo delle applicazioni. Il caricamento HDD/SSD usa **6 e 2 secondi illustrativi**, non misure effettuate su computer reali. Dimensioni dei file, capacità degli archivi ed esempi sono didattici. La cache usa tre posti: la prova di base richiede soltanto due richieste dello stesso dato, senza simulare tutta la complessità di una CPU reale.
 
 ## Quaderno e diploma in PDF
 
@@ -53,7 +55,7 @@ Un messaggio in fondo alla pagina segnala se il browser impedisce il salvataggio
 
 Sui PC condivisi usare **Ricomincia da zero** prima del prossimo studente. È richiesta conferma e viene cancellata soltanto la partita di Memory Lab. Operazione PC non viene modificato.
 
-Il pulsante **Animazioni** riduce i movimenti; viene rispettata anche la preferenza di sistema per le animazioni ridotte. BYTE occupa uno spazio separato dai comandi, così non copre i pulsanti. Su schermi piccoli la spiegazione si apre dal pulsante «BYTE · Aiuto». Le risposte MB/TB alla domanda sulla fotografia mostrano subito una spiegazione vicina e conservano la scelta. Non ci sono suoni automatici. Le azioni sono utilizzabili tramite clic e tastiera; le tessere dell'avvio hanno anche il trascinamento. Feedback con testo e simboli affiancano i colori.
+Il pulsante **Animazioni** riduce i movimenti; viene rispettata anche la preferenza di sistema per le animazioni ridotte. BYTE occupa uno spazio separato dai comandi, così non copre i pulsanti. Su schermi piccoli la spiegazione si apre dal pulsante «BYTE · Aiuto». Le risposte MB/TB alla domanda sulla fotografia mostrano subito una spiegazione vicina e conservano la scelta. Non ci sono suoni automatici. Le azioni sono utilizzabili tramite clic e tastiera. L’avvio si segue premendo un pulsante alla volta. Feedback con testo e simboli affiancano i colori.
 
 ## Proposta di lezione: circa 60 minuti
 
