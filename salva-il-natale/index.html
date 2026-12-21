@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102e39">
+  <meta name="description" content="Tre missioni natalizie per ripassare informatica: hardware, software, formule e una locandina. Con quaderno personale per le vacanze.">
+  <title>Salva il Natale — Tre missioni di informatica</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#app">Vai all’attività</a>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="Salva il Natale, inizio"><span aria-hidden="true">✳</span> SALVA IL NATALE</a>
+    <div class="tools"><button id="export" class="quiet">Scarica lavoro</button><button id="import" class="quiet">Riprendi da file</button><button id="reset" class="quiet">Nuova squadra</button></div>
+  </header>
+  <div class="journey"><span id="team-label">Centro di comando</span><progress id="progress" max="3" value="0" aria-label="Missioni completate"></progress><span id="progress-label">0 / 3 missioni</span></div>
+  <nav class="tabs" aria-label="Le tre missioni">
+    <a href="#home">La missione</a><a href="#23">23 dic. <span>Il computer</span></a><a href="#24">24 dic. <span>Le consegne</span></a><a href="#25">25 dic. <span>La locandina</span></a><a href="#quaderno">Il mio quaderno</a>
+  </nav>
+  <main id="app" tabindex="-1"><p>Preparazione del centro di comando…</p></main>
+  <footer><a href="../">Altre sfide di informatica</a><span>Si impara provando. Nessun conto alla rovescia.</span><span id="save-status" role="status">Salvataggio sul dispositivo</span></footer>
+  <div id="toast" role="status" class="toast" hidden></div>
+  <input id="import-file" type="file" accept="application/json,.json" hidden>
+  <dialog id="reset-dialog"><h2>Una nuova squadra?</h2><p>Prima scarica il lavoro se vuoi conservarlo. I progressi e la locandina di questa squadra verranno rimossi da questo browser.</p><div class="actions"><button id="cancel-reset">Annulla</button><button id="confirm-reset" class="danger">Inizia da zero</button></div></dialog>
+  <noscript>Per svolgere le missioni occorre attivare JavaScript nel browser.</noscript>
+</body>
+</html>
