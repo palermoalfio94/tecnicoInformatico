@@ -8,15 +8,15 @@ Tre missioni per studenti del primo anno, interamente gratuite e senza account:
 
 Le date sono narrative: le missioni si sbloccano completando quelle precedenti, anche nella stessa lezione. Non dipendono dall’orologio del computer.
 
-## Salvataggio e consegna
+## Sessione e quaderno finale
 
-GitHub Pages ospita un sito statico: **non riceve file in un archivio condiviso del docente**. I progressi sono in localStorage e la locandina è in IndexedDB nel browser della squadra. **Scarica lavoro** esporta un JSON con risposte, progressi e allegato. **Riprendi da file** recupera il lavoro su un altro computer, ricalcolando le risposte; prima di sostituire i dati chiede conferma.
+Le risposte e la locandina restano solo in memoria finché la pagina rimane aperta. Non ci sono salvataggi intermedi, ripristino da file o recupero automatico: ricaricare o chiudere la pagina azzera il lavoro. Passare fra le missioni tramite i collegamenti del sito conserva la sessione corrente.
 
-Per la consegna, lo studente invia il dossier JSON al docente attraverso il canale della classe. Il docente può importarlo nel sito. **Scarica quaderno per studiare** genera un HTML autonomo, con spiegazioni, risultati, errori da ripassare e locandina incorporata. Si apre offline ed è stampabile in PDF. Si può salvare anche un quaderno parziale.
+**Scarica quaderno per studiare** genera un HTML autonomo, con spiegazioni, risultati, errori da ripassare e locandina incorporata. Si apre offline ed è stampabile in PDF. Il quaderno può essere consegnato al docente e resta consultabile durante le vacanze; non serve a ripristinare la partita.
 
-Allegati: PDF, PNG, JPG, WebP; massimo 10 MB. Il tipo viene controllato sui primi byte. SVG ed HTML non sono accettati. L’esercizio non contiene servizi remoti né tracciamento. I file e i testi importati non vengono eseguiti come codice.
+GitHub Pages ospita un sito statico: non riceve file in un archivio condiviso del docente. La locandina viene allegata alla sessione e incorporata nel quaderno al momento del download. Allegati: PDF, PNG, JPG, WebP; massimo 10 MB. SVG ed HTML non sono accettati. Non sono presenti servizi remoti né tracciamento.
 
-Su dispositivi condivisi scaricare il lavoro prima di premere **Nuova squadra**. Se il salvataggio del browser è disabilitato, compare un avviso.
+Su dispositivi condivisi premere **Nuova squadra** per iniziare una nuova sessione.
 
 ## Risultati per il docente
 

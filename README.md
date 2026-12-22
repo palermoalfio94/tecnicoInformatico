@@ -2,7 +2,7 @@
 
 ## Speciale Natale
 
-**[SALVA IL NATALE — Le missioni del 23, 24 e 25 dicembre](https://palermoalfio94.github.io/tecnicoInformatico/salva-il-natale/)**: hardware e software, formule sulle consegne degli elfi e una locandina da allegare in PDF o immagine. Include un quaderno personale offline per il ripasso e l’esportazione del lavoro completo. [Guida e risultati per il docente](salva-il-natale/README.md).
+**[SALVA IL NATALE — Le missioni del 23, 24 e 25 dicembre](https://palermoalfio94.github.io/tecnicoInformatico/salva-il-natale/)**: hardware e software, formule sulle consegne degli elfi e una locandina da allegare in PDF o immagine. Include un quaderno finale offline per il ripasso, con la locandina incorporata. [Guida e risultati per il docente](salva-il-natale/README.md).
 
 Gioco didattico in italiano per studenti di prima superiore, realizzato con HTML, CSS e JavaScript vanilla.
 
